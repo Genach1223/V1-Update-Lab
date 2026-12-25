@@ -51,3 +51,18 @@ Copyright
 Copyright (c) 2026 Genach1223. All Rights Reserved.
 
 This repository contains development and testing materials for Wi-Fi 3D Optimizer V1.
+
+Dimension Display Update
+
+Current Update Scope
+
+* 2D Floor View: Tapping a zone displays its width, depth, and area.
+* 3D Building View: The overall building width, depth, and height are displayed with automatically positioned dimension lines, arrows, and labels.
+* Existing 3D rotation gestures remain unchanged.
+* Double-tap gestures are not included in this update.
+
+Future Extension Possibility
+
+3D double-tap interaction may be considered in a future update to display detailed dimensions for individual floors or zones.
+
+This feature is reserved for future consideration and is not part of the current implementation scope.
