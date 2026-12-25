@@ -1373,31 +1373,7 @@ function getBestRSSI(zoneId, results = state.results) {
   return result ? result.bestRSSI : -Infinity;
 }
 
-function getSignalRadius(ap, settings = getSettings()) {
-  const profile = getProfile(ap.profileId);
-  if (!profile) return 0;
 
-  const txPower =
-    ap.txPower[settings.band] ??
-    profile.txPower[settings.band];
-
-  const threshold = settings.coverageThreshold;
-  const fspl1m = calculateFSPL1m(settings.frequencyMHz);
-
-  const exponent = settings.pathLossExponent;
-
-  const radius = Math.pow(
-    10,
-    (
-      txPower +
-      Number(ap.antennaGain ?? 0) -
-      fspl1m -
-      threshold
-    ) / (10 * exponent)
-  );
-
-  return clamp(radius, 1, 100);
-}
 
 /* =========================================================
    12. RSSI評価・統計
