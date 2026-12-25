@@ -2291,13 +2291,7 @@ function renderHeatmap() {
   });
 }
 
-function renderAPMarkers() {
-  if (!state.meshGroups?.aps) return;
 
-  const group = state.meshGroups.aps;
-  clearGroup(group);
-
-  getAPList().forEach(ap => {
     const zone = getAPPosition(ap);
     if (!zone) return;
 
