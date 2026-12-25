@@ -2660,25 +2660,6 @@ function drawComparisonFloor(canvas, floor) {
     }
   });
 
-  if (circleMode) {
-    getAPList().forEach(ap => {
-      const zone = getAPPosition(ap);
-      if (!zone || zone.floor !== floor) return;
-
-      const radius = getSignalRadius(ap, state.rfSettings);
-      const radiusInCells = radius / state.building.cellWidth;
-      const pxRadius = radiusInCells * cellSize;
-
-      const x = offsetX + (zone.col + 0.5) * cellSize;
-      const y = offsetY + (zone.row + 0.5) * cellSize;
-
-      ctx.beginPath();
-      ctx.arc(x, y, pxRadius, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(75,190,255,0.85)";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    });
-  }
 
   getAPList().forEach(ap => {
     const zone = getAPPosition(ap);
