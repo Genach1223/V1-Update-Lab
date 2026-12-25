@@ -2173,7 +2173,7 @@ function renderWalls() {
   const group = state.meshGroups.walls;
   clearGroup(group);
 
-  const showWalls = getElement("showWalls")?.checked ?? true;
+  const showWalls = state.wallVisible;
   if (!showWalls) return;
 
   const cellWidth = state.building.cellWidth;
