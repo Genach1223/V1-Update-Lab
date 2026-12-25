@@ -1,1 +1,3591 @@
 
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wi-Fi 3D Optimizer</title>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --bg: #0b1020;
+  --panel: #141c30;
+  --panel2: #1b2740;
+  --border: #2b3954;
+  --text: #e8eef8;
+  --muted: #91a0b8;
+  --blue: #55a8ff;
+  --green: #36c995;
+  --yellow: #f0bd55;
+  --red: #f16c76;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+}
+
+button, input, select {
+  font: inherit;
+}
+
+button {
+  border: 1px solid var(--border);
+  background: var(--panel2);
+  color: var(--text);
+  padding: 9px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+button:active {
+  transform: scale(.98);
+}
+
+button.primary {
+  background: #1768b5;
+  border-color: #348bd8;
+}
+
+button.danger {
+  background: #632b38;
+  border-color: #9b4654;
+}
+
+button.active {
+  background: #1768b5;
+  border-color: var(--blue);
+}
+
+input, select {
+  width: 100%;
+  background: #0d1527;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 9px;
+  min-width: 0;
+}
+
+input[type="range"] {
+  padding: 0;
+}
+
+label {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+
+header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: #10182a;
+  border-bottom: 1px solid var(--border);
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+header h1 {
+  font-size: 17px;
+  margin: 0;
+  letter-spacing: .3px;
+}
+
+header small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+main {
+  max-width: 1500px;
+  margin: auto;
+  padding: 14px;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 13px;
+  margin-bottom: 12px;
+  min-width: 0;
+}
+
+.panel h2 {
+  font-size: 14px;
+  margin: 0 0 12px;
+}
+
+.panel h3 {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 12px 0 7px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.field {
+  min-width: 0;
+  margin-bottom: 9px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.row > button {
+  flex: 1;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 11px;
+}
+
+.value {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stat {
+  background: #0e1729;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  min-width: 0;
+}
+
+.stat .value {
+  margin-top: 5px;
+}
+
+#view3d {
+  width: 100%;
+  height: 430px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #080e1b;
+  position: relative;
+  touch-action: none;
+}
+
+#view3d canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#floorCanvas {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  background: #0a1324;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  touch-action: manipulation;
+}
+
+#compareGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.compare-item {
+  background: #0c1425;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 7px;
+  min-width: 0;
+}
+
+.compare-item canvas {
+  width: 100%;
+  display: block;
+}
+
+.toolbar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.toolbar button {
+  font-size: 12px;
+  padding: 8px 10px;
+}
+
+.notice {
+  border-left: 3px solid var(--yellow);
+  background: #252237;
+  padding: 9px 11px;
+  border-radius: 4px;
+  color: #d8d2bd;
+  font-size: 11px;
+  line-height: 1.6;
+  margin-top: 10px;
+}
+
+.result-box {
+  background: #0c1728;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 10px;
+  margin-top: 9px;
+  line-height: 1.7;
+}
+
+.good { color: var(--green); }
+.warn { color: var(--yellow); }
+.bad { color: var(--red); }
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 13px 0;
+}
+
+.hidden {
+  display: none !important;
+}
+
+@media (min-width: 900px) {
+  main {
+    display: grid;
+    grid-template-columns: minmax(300px, 370px) minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+  }
+
+  .left-column, .right-column {
+    min-width: 0;
+  }
+
+  .left-column .panel:last-child,
+  .right-column .panel:last-child {
+    margin-bottom: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  main {
+    padding: 9px;
+  }
+
+  header {
+    padding: 11px;
+  }
+
+  header h1 {
+    font-size: 15px;
+  }
+
+  #view3d {
+    height: 320px;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grid3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  button {
+    padding: 9px 8px;
+  }
+}
+  .dev-only {
+  display: none !important;
+}
+
+body.dev-mode .dev-only {
+  display: block !important;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div>
+    <h1>Wi-Fi 3D Optimizer</h1>
+    <small>建物別 AP配置・電波推定・予算最適化ツール</small>
+  </div>
+    <div style="display:flex;align-items:center;gap:10px">
+    <div class="small muted">MODEL v1.0</div>
+    <button id="devModeToggle" type="button">開発者モード：OFF</button>
+  </div>
+</header>
+
+<main>
+
+<div class="left-column">
+
+  <!-- 建物設定 -->
+  <section class="panel">
+    <h2>01. 建物設定</h2>
+
+    <div class="grid">
+      <div class="field">
+        <label for="floorCount">階数</label>
+        <select id="floorCount">
+          <option value="1">1階</option>
+          <option value="2">2階</option>
+          <option value="3">3階</option>
+          <option value="4">4階</option>
+          <option value="5" selected>5階</option>
+          <option value="6">6階</option>
+          <option value="7">7階</option>
+          <option value="8">8階</option>
+          <option value="9">9階</option>
+          <option value="10">10階</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="floorHeight">階高（m）</label>
+        <input id="floorHeight" type="number" min="2" max="8" step="0.5" value="3">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>各階の建物形状</label>
+      <div id="floorShapeControls"></div>
+    </div>
+
+    <div class="grid">
+      <div class="field">
+        <label for="cellWidth">区画幅（m）</label>
+        <input id="cellWidth" type="number" min="2" max="20" value="5">
+      </div>
+      <div class="field">
+        <label for="cellDepth">区画奥行（m）</label>
+        <input id="cellDepth" type="number" min="2" max="20" value="5">
+      </div>
+    </div>
+
+    <div class="result-box small" id="buildingSummary">
+      建物データを読み込み中
+    </div>
+
+    <button class="primary" id="applyBuilding" style="width:100%">
+      建物設定を適用
+    </button>
+  </section>
+
+  <!-- RF設定 -->
+  <section class="panel">
+    <h2>02. 電波計算条件</h2>
+
+    <div class="grid">
+      <div class="field">
+        <label for="bandSelect">周波数帯</label>
+        <select id="bandSelect">
+          <option value="2.4">2.4GHz</option>
+          <option value="5" selected>5GHz</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="environmentSelect">建物環境</label>
+        <select id="environmentSelect">
+          <option value="rc" selected>一般的なRC造</option>
+          <option value="wood">木造</option>
+          <option value="steel">鉄骨造</option>
+          <option value="custom">カスタム</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="pathLossExponent">
+        距離減衰指数 n：
+        <span id="pathLossValue">3.0</span>
+      </label>
+      <input id="pathLossExponent" type="range"
+        min="1.5" max="5" step="0.1" value="3">
+    </div>
+
+    <div class="field">
+      <label for="floorLoss">
+        階層間減衰（dB/階）：
+        <span id="floorLossValue">15</span>
+      </label>
+      <input id="floorLoss" type="range"
+        min="0" max="30" step="1" value="15">
+    </div>
+
+    <div class="field">
+      <label for="coverageThreshold">カバー判定基準</label>
+      <select id="coverageThreshold">
+        <option value="-67">-67 dBm（厳しめ）</option>
+        <option value="-75" selected>-75 dBm（標準）</option>
+      </select>
+    </div>
+
+    <div class="notice">
+      RF計算値は暫定モデルによる推定値です。
+      壁材・壁厚・家具・人体・電波干渉・端末性能は
+      初期モデルでは個別に再現しません。
+      実測値による検証が必要です。
+    </div>
+  </section>
+
+  <!-- AP機種 -->
+  <section class="panel">
+    <h2>03. AP機種・予算</h2>
+
+    <div class="field">
+      <label for="deviceProfile">新規設置するAP機種</label>
+      <select id="deviceProfile">
+        <option value="low">Low-cost（仮登録）</option>
+        <option value="standard" selected>Standard（仮登録）</option>
+        <option value="high">High-output（仮登録）</option>
+      </select>
+    </div>
+
+    <div class="grid">
+      <div class="field">
+        <label for="budget">予算（円）</label>
+        <input id="budget" type="number"
+          min="0" step="10000" value="300000">
+      </div>
+
+      <div class="field">
+        <label for="targetCoverage">目標カバー率（%）</label>
+        <input id="targetCoverage" type="number"
+          min="1" max="100" value="90">
+      </div>
+    </div>
+
+    <div class="result-box small" id="profileInfo">
+      機種情報を読み込み中
+    </div>
+  </section>
+
+  <!-- AP操作 -->
+  <section class="panel">
+    <h2>04. AP配置操作</h2>
+
+    <div class="grid">
+      <div class="field">
+        <label for="editFloor">操作する階</label>
+        <select id="editFloor"></select>
+      </div>
+
+      <div class="field">
+        <label for="priorityLevel">優先度</label>
+        <select id="priorityLevel">
+          <option value="0">通常</option>
+          <option value="2">中優先</option>
+          <option value="3">高優先</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button id="modeNormal" class="active">通常</button>
+      <button id="modeAdd">AP設置</button>
+      <button id="modeRemove">AP削除</button>
+      <button id="modePriority">優先指定</button>
+    </div>
+
+    <div class="result-box small" id="modeDescription">
+      通常モード：区画の情報を確認できます。
+    </div>
+
+    <div class="field" style="margin-top:10px">
+      <label>選択中区画</label>
+      <div id="selectedZone" class="result-box small">
+        まだ選択されていません
+      </div>
+    </div>
+
+    <div class="row">
+      <button id="demoPlacement">デモ配置</button>
+      <button id="recalculate" class="primary">再計算</button>
+    </div>
+
+    <div class="row" style="margin-top:8px">
+      <button id="clearAPs" class="danger">AP全消去</button>
+      <button id="resetPriorities">優先度リセット</button>
+    </div>
+  </section>
+ <!-- 2D表示 -->
+  <section class="panel">
+ <h2>05. フロア別 2D操作</h2>
+
+    <div class="toolbar">
+      <button id="floorViewHeat" class="active">RSSIヒートマップ</button>
+      <button id="floorViewPlain">区画表示</button>
+      <button id="floorViewPriority">優先度表示</button>
+    </div>
+
+    <div class="field">
+      <label for="floorViewSelect">表示階</label>
+      <select id="floorViewSelect"></select>
+    </div>
+
+    <canvas id="floorCanvas" width="600" height="420"></canvas>
+
+    <div class="small muted" style="margin-top:8px">
+      区画をタップしてAP設置・削除・優先度指定を行います。
+    </div>
+  </section>
+  <!-- 最適化 -->
+  <section class="panel">
+    <h2>06. 配置最適化</h2>
+
+    <div class="field">
+      <label for="optimizationMode">評価方針</label>
+      <select id="optimizationMode">
+        <option value="budget">予算重視</option>
+        <option value="priority">優先エリア重視</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="profileMode">機種選択方式</label>
+      <select id="profileMode">
+        <option value="fixed">固定機種</option>
+        <option value="mixed">混合機種</option>
+      </select>
+    </div>
+
+    <button id="runOptimization" class="primary" style="width:100%">
+      予算内でAP配置を最適化
+    </button>
+
+    <div id="optimizationResult" class="result-box small">
+      最適化はまだ実行されていません。
+    </div>
+  </section>
+
+  <!-- 統計 -->
+  <section class="panel">
+    <h2>07. 配置・費用統計</h2>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="small muted">AP総数</div>
+        <div class="value" id="statAP">0</div>
+      </div>
+
+      <div class="stat">
+        <div class="small muted">合計費用</div>
+        <div class="value" id="statCost">0円</div>
+      </div>
+
+      <div class="stat">
+        <div class="small muted">全体カバー率</div>
+        <div class="value" id="statCoverage">0%</div>
+      </div>
+
+      <div class="stat">
+        <div class="small muted">優先エリア</div>
+        <div class="value" id="statPriority">対象なし</div>
+      </div>
+
+      <div class="stat">
+        <div class="small muted">予算残額</div>
+        <div class="value" id="statRemaining">0円</div>
+      </div>
+
+      <div class="stat">
+        <div class="small muted">目標達成</div>
+        <div class="value" id="statGoal">未計算</div>
+      </div>
+    </div>
+
+    <div class="result-box small" id="profileStatistics">
+      機種別内訳：未計算
+    </div>
+  </section>
+
+  <!-- 出力 -->
+  <section class="panel">
+    <h2>08. データ出力</h2>
+
+    <div class="row">
+      <button id="exportCSV">CSV出力</button>
+      <button id="exportJSON">JSON出力</button>
+      <button id="exportPDF">PDF・印刷</button>
+    </div>
+
+    <div class="notice">
+      出力データには計算条件と推定値であることを明記します。
+      PDFはブラウザの印刷機能を使用します。
+    </div>
+  </section>
+
+</div>
+
+<div class="right-column">
+
+  <!-- 3D表示 -->
+  <section class="panel">
+    <h2>09. 建物全体 3D表示</h2>
+
+    <div class="toolbar">
+      <button id="showAll3D" class="active">全館表示</button>
+      <button id="showHeatmap">RSSI表示</button>
+      <button id="showWalls">壁表示切替</button>
+      <button id="resetCamera">視点リセット</button>
+    </div>
+
+    <div id="view3d"></div>
+
+    <div class="row small muted" style="margin-top:8px">
+      <span class="good">■ 良好（-67以上）</span>
+      <span class="warn">■ 注意（-75以上）</span>
+      <span class="bad">■ 弱い（-75未満）</span>
+    </div>
+  </section>
+
+ 
+
+  <!-- フロア比較 -->
+  <section class="panel">
+    <h2>10. フロア比較</h2>
+
+    <div class="toolbar">
+      <button id="compareHeat" class="active">RSSI比較</button>
+      <button id="compareCircle">電波範囲比較</button>
+    </div>
+
+    <div id="compareGrid">
+      <div class="compare-item">
+        <div class="small muted">フロア比較</div>
+        <div class="small">計算結果を表示します。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 計算結果 -->
+  <section class="panel">
+    <h2>11. 電波計算・評価結果</h2>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="small muted">評価区画数</div>
+        <div class="value" id="statZones">0</div>
+      </div>
+
+      <div class="stat">
+        <div class="small muted">カバー区画数</div>
+        <div class="value" id="statCovered">0</div>
+      </div>
+
+      <div class="stat">
+        <div class="small muted">不足区画数</div>
+        <div class="value" id="statUncovered">0</div>
+      </div>
+    </div>
+
+    <div id="rssiDistribution" class="result-box small">
+      RSSI分布：未計算
+    </div>
+
+    <div id="assumptionSummary" class="notice">
+      計算条件を読み込み中
+    </div>
+  </section>
+
+</div>
+</main>
+
+<script>
+(function () {
+  function showError(message) {
+    let box = document.getElementById("bootError");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "bootError";
+      box.style.cssText =
+  "position:relative;margin:12px;z-index:999999;" +
+  "padding:16px;background:#7b2020;color:white;font-size:14px;" +
+  "white-space:pre-wrap;overflow-wrap:anywhere;";
+      document.body.appendChild(box);
+    }
+    box.textContent = "JavaScript診断エラー\n" + message;
+  }
+
+  window.addEventListener("error", function (e) {
+    showError(
+      (e.message || "読み込みエラー") +
+      "\n場所：" + (e.filename || "") +
+      "\n行：" + (e.lineno || "")
+    );
+    }, true);
+
+  window.addEventListener("unhandledrejection", function (e) {
+    showError("Promiseエラー：" + String(e.reason));
+  });
+
+  setTimeout(function () {
+    if (!window.__wifiModuleStarted) {
+      showError("Three.jsまたはJavaScriptモジュールの起動に失敗しています。");
+    }
+  }, 5000);
+})();
+</script>
+
+<script type="module">
+const box = document.createElement("div");
+  box.className = "dev-only";
+
+box.style.cssText =
+  "position:fixed;top:10px;left:10px;z-index:999999;" +
+  "background:#1768b5;color:white;padding:14px;" +
+  "font-size:14px;overflow-wrap:anywhere;";
+
+box.textContent = "MODULE OK：Three.js確認中";
+document.body.appendChild(box);
+
+import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js")
+  .then(THREE => {
+    box.textContent = "THREE IMPORT OK：Revision " + THREE.REVISION;
+  })
+  .catch(error => {
+    box.textContent =
+      "THREE IMPORT FAILED：" + error.name + "：" + error.message;
+  });
+</script>
+
+<script type="module">
+import * as TEST_THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+
+const box = document.createElement("div");
+box.className = "dev-only";
+box.style.cssText =
+  "position:fixed;top:55px;left:10px;z-index:999999;" +
+  "background:#176b40;color:white;padding:14px;" +
+  "font-size:14px;overflow-wrap:anywhere;";
+
+box.textContent =
+  "STATIC THREE IMPORT OK：Revision " + TEST_THREE.REVISION;
+
+document.body.appendChild(box);
+</script>
+
+<script type="module">
+  import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+window.__wifiModuleStarted = true;
+/* =========================================================
+   01. 基本定数
+========================================================= */
+
+const MODEL_VERSION = "1.0-provisional";
+
+const DEFAULT_BUILDING = {
+  floors: 5,
+  floorHeight: 3,
+  cellWidth: 5,
+  cellDepth: 5
+};
+
+const SHAPE_OPTIONS = [
+  ["rectangle", "長方形"],
+  ["L", "L字"],
+  ["T", "T字"],
+  ["U", "コの字"],
+  ["step", "段差"],
+  ["cross", "十字"]
+];
+
+const SHAPE_CELLS = {
+  rectangle: [
+    [0,0],[0,1],[0,2],[0,3],[0,4],[0,5],
+    [1,0],[1,1],[1,2],[1,3],[1,4],[1,5],
+    [2,0],[2,1],[2,2],[2,3],[2,4],[2,5],
+    [3,0],[3,1],[3,2],[3,3],[3,4],[3,5]
+  ],
+  L: [
+    [0,0],[0,1],[0,2],
+    [1,0],[1,1],[1,2],
+    [2,0],[2,1],[2,2],
+    [3,0],[3,1],[3,2],[3,3],[3,4],[3,5]
+  ],
+  T: [
+    [0,1],[0,2],[0,3],[0,4],
+    [1,1],[1,2],[1,3],[1,4],
+    [2,0],[2,1],[2,2],[2,3],[2,4],[2,5],
+    [3,0],[3,1],[3,2],[3,3],[3,4],[3,5]
+  ],
+  U: [
+    [0,0],[0,1],[0,4],[0,5],
+    [1,0],[1,1],[1,4],[1,5],
+    [2,0],[2,1],[2,4],[2,5],
+    [3,0],[3,1],[3,2],[3,3],[3,4],[3,5]
+  ],
+  step: [
+    [0,0],[0,1],[0,2],[0,3],
+    [1,0],[1,1],[1,2],[1,3],[1,4],
+    [2,0],[2,1],[2,2],[2,3],[2,4],[2,5],
+    [3,0],[3,1],[3,2],[3,3],[3,4],[3,5]
+  ],
+  cross: [
+    [0,2],[0,3],
+    [1,2],[1,3],
+    [2,0],[2,1],[2,2],[2,3],[2,4],[2,5],
+    [3,2],[3,3]
+  ]
+};
+
+/* =========================================================
+   02. AP機種データベース
+   価格・出力は仮登録値。実在製品の公表値ではない。
+========================================================= */
+
+const profileDB = {
+  low: {
+    id: "low",
+    manufacturer: "仮登録",
+    model: "Low-cost",
+    price: 30000,
+    txPower: { "2.4": 18, "5": 18 },
+    antennaGain: 0,
+    receiverSensitivity: null,
+    source: "初期仮定値",
+    verified: "仮登録"
+  },
+  standard: {
+    id: "standard",
+    manufacturer: "仮登録",
+    model: "Standard",
+    price: 54780,
+    txPower: { "2.4": 20, "5": 20 },
+    antennaGain: 0,
+    receiverSensitivity: null,
+    source: "初期仮定値",
+    verified: "仮登録"
+  },
+  high: {
+    id: "high",
+    manufacturer: "仮登録",
+    model: "High-output",
+    price: 80000,
+    txPower: { "2.4": 23, "5": 23 },
+    antennaGain: 0,
+    receiverSensitivity: null,
+    source: "初期仮定値",
+    verified: "仮登録"
+  }
+};
+
+function getProfile(id) {
+  return profileDB[id] || null;
+}
+
+/* =========================================================
+   03. 共通状態管理
+========================================================= */
+
+const state = {
+  building: {
+    ...DEFAULT_BUILDING,
+    floorShapes: Array.from(
+      { length: DEFAULT_BUILDING.floors },
+      (_, i) => ({
+        floor: i + 1,
+        shape: "rectangle"
+      })
+    )
+  },
+
+  zones: [],
+  accessPoints: [],
+  results: [],
+
+  selectedProfile: "standard",
+  selectedFloor: 1,
+  selectedZoneId: null,
+
+  editMode: "normal",
+  priorityLevel: 0,
+
+  displayMode: "heat",
+  compareMode: "heat",
+  wallVisible: true,
+
+  optimizationMode: "budget",
+  profileMode: "fixed",
+
+  rfSettings: {
+    band: "5",
+    environment: "rc",
+    pathLossExponent: 3.0,
+    floorLossPerFloor: 15,
+    coverageThreshold: -75
+  },
+
+  budget: 300000,
+  targetCoverage: 90,
+
+  scene: null,
+  camera: null,
+  renderer: null,
+  controls: null,
+
+  raycaster: new THREE.Raycaster(),
+  pointer: new THREE.Vector2(),
+
+  meshGroups: {
+    building: null,
+    zones: null,
+    aps: null
+  },
+
+  initialized: false
+};
+
+let nextAPNumber = 1;
+
+/* =========================================================
+   04. 共通ユーティリティ
+========================================================= */
+
+const $ = id => document.getElementById(id);
+
+function roomId(floor, row, col) {
+  return `${floor}-${row}-${col}`;
+}
+
+function parseRoom(id) {
+  const [floor, row, col] = id.split("-").map(Number);
+  return { floor, row, col };
+}
+
+function getFloorShape(floor) {
+  const entry = state.building.floorShapes.find(
+    item => item.floor === floor
+  );
+  return entry ? entry.shape : "rectangle";
+}
+
+function getShapeCells(floor) {
+  return SHAPE_CELLS[getFloorShape(floor)] || SHAPE_CELLS.rectangle;
+}
+
+function getZoneById(id) {
+  return state.zones.find(zone => zone.id === id) || null;
+}
+
+function getAPById(id) {
+  return state.accessPoints.find(ap => ap.id === id) || null;
+}
+
+function yen(value) {
+  return Math.round(value).toLocaleString("ja-JP") + "円";
+}
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+/* =========================================================
+   05. 建物モデル生成
+========================================================= */
+
+function generateBuilding() {
+  const b = state.building;
+
+  state.zones = [];
+  state.accessPoints = [];
+  state.results = [];
+
+  for (let floor = 1; floor <= b.floors; floor++) {
+    const cells = getShapeCells(floor);
+
+    for (const [row, col] of cells) {
+      const zone = {
+        id: roomId(floor, row, col),
+        floor,
+        row,
+        col,
+        x: (col + 0.5) * b.cellWidth,
+        y: (floor - 0.5) * b.floorHeight,
+        z: (row + 0.5) * b.cellDepth,
+        valid: true,
+        priority: 0
+      };
+
+      state.zones.push(zone);
+    }
+  }
+
+  state.selectedFloor = clamp(
+    state.selectedFloor,
+    1,
+    b.floors
+  );
+
+  updateBuildingSummary();
+  updateFloorSelectors();
+}
+
+/* =========================================================
+   06. 評価区画管理
+========================================================= */
+
+function generateZones() {
+  generateBuilding();
+  return state.zones;
+}
+
+function getValidZones() {
+  return state.zones.filter(zone => zone.valid);
+}
+
+function setPriority(zoneId, priority) {
+  const zone = getZoneById(zoneId);
+  if (!zone) return;
+
+  zone.priority = clamp(Number(priority), 0, 3);
+}
+
+function resetPriorities() {
+  state.zones.forEach(zone => {
+    zone.priority = 0;
+  });
+}
+
+/* =========================================================
+   07. AP管理
+========================================================= */
+
+function addAP(zoneId, profileId = state.selectedProfile) {
+  const zone = getZoneById(zoneId);
+  const profile = getProfile(profileId);
+
+  if (!zone || !profile) return false;
+
+  const alreadyExists = state.accessPoints.some(
+    ap => ap.zoneId === zoneId
+  );
+
+  if (alreadyExists) return false;
+
+  const ap = {
+    id: `ap-${String(nextAPNumber++).padStart(3, "0")}`,
+    zoneId,
+    floor: zone.floor,
+    row: zone.row,
+    col: zone.col,
+    profileId: profile.id,
+    price: profile.price,
+    txPower: { ...profile.txPower },
+    antennaGain: profile.antennaGain
+  };
+
+  state.accessPoints.push(ap);
+  return true;
+}
+
+function removeAP(apId) {
+  const before = state.accessPoints.length;
+
+  state.accessPoints = state.accessPoints.filter(
+    ap => ap.id !== apId
+  );
+
+  return state.accessPoints.length !== before;
+}
+
+function removeAPAtZone(zoneId) {
+  const ap = state.accessPoints.find(
+    item => item.zoneId === zoneId
+  );
+
+  if (!ap) return false;
+
+  return removeAP(ap.id);
+}
+
+function moveAP(apId, zoneId) {
+  const ap = getAPById(apId);
+  const zone = getZoneById(zoneId);
+
+  if (!ap || !zone) return false;
+
+  if (state.accessPoints.some(
+    item => item.zoneId === zoneId && item.id !== apId
+  )) {
+    return false;
+  }
+
+  ap.zoneId = zoneId;
+  ap.floor = zone.floor;
+  ap.row = zone.row;
+  ap.col = zone.col;
+
+  return true;
+}
+
+function clearAPs() {
+  state.accessPoints = [];
+}
+
+/* =========================================================
+   08. 建物設定UI補助
+========================================================= */
+
+function updateFloorSelectors() {
+  const ids = ["editFloor", "floorViewSelect"];
+
+  ids.forEach(id => {
+    const select = $(id);
+    if (!select) return;
+
+    const oldValue = Number(select.value) || state.selectedFloor;
+
+    select.innerHTML = "";
+
+    for (let floor = 1; floor <= state.building.floors; floor++) {
+      const option = document.createElement("option");
+      option.value = floor;
+      option.textContent = `${floor}階`;
+      select.appendChild(option);
+    }
+
+    select.value = String(
+      clamp(oldValue, 1, state.building.floors)
+    );
+  });
+}
+
+function updateBuildingSummary() {
+  const b = state.building;
+  const area = state.zones.length * b.cellWidth * b.cellDepth;
+
+  const element = $("buildingSummary");
+  if (!element) return;
+
+  element.innerHTML =
+    `有効区画数：<b>${state.zones.length}</b><br>` +
+    `延床面積：約 <b>${area.toLocaleString("ja-JP")}㎡</b><br>` +
+    `階数：${b.floors}階 / 階高：${b.floorHeight}m`;
+}
+
+
+/* =========================================================
+   09. デモ配置
+========================================================= */
+
+function demoPlacement() {
+  clearAPs();
+
+  const demo = [
+    [1,0,1],
+    [1,2,4],
+    [2,1,2],
+    [3,2,3],
+    [4,0,4],
+    [5,2,1]
+  ];
+
+  demo.forEach(([floor, row, col]) => {
+    const id = roomId(floor, row, col);
+    if (getZoneById(id)) addAP(id);
+  });
+
+  recalculateAll();
+}
+
+/* =========================================================
+   10. 状態表示補助
+========================================================= */
+
+function updateSelectedZoneInfo() {
+  const element = $("selectedZone");
+  if (!element) return;
+
+  const zone = getZoneById(state.selectedZoneId);
+
+  if (!zone) {
+    element.textContent = "まだ選択されていません";
+    return;
+  }
+
+  const ap = state.accessPoints.find(
+    item => item.zoneId === zone.id
+  );
+
+  element.innerHTML =
+    `${zone.floor}階 / 行${zone.row + 1} / 列${zone.col + 1}<br>` +
+    `区画ID：${zone.id}<br>` +
+    `優先度：${zone.priority}<br>` +
+    `AP：${ap ? ap.id + " (" + getProfile(ap.profileId).model + ")" : "未設置"}`;
+}
+
+/* =========================================================
+   11. RF計算エンジン
+========================================================= */
+
+const FREQUENCY_MHZ = {
+  "2.4": 2412,
+  "5": 5180
+};
+
+const ENVIRONMENT_PRESETS = {
+  rc: 3.0,
+  wood: 2.4,
+  steel: 2.8,
+  custom: 3.0
+};
+
+function getSettings() {
+  return {
+    band: state.rfSettings.band,
+    frequencyMHz: FREQUENCY_MHZ[state.rfSettings.band],
+    environment: state.rfSettings.environment,
+    pathLossExponent: state.rfSettings.pathLossExponent,
+    floorLossPerFloor: state.rfSettings.floorLossPerFloor,
+    coverageThreshold: state.rfSettings.coverageThreshold
+  };
+}
+
+function calculateFSPL1m(frequencyMHz) {
+  return 32.44 +
+    20 * Math.log10(frequencyMHz) +
+    20 * Math.log10(0.001);
+}
+
+function calculateRSSI(ap, zone, settings = getSettings()) {
+  const profile = getProfile(ap.profileId);
+  if (!profile || !zone) return -Infinity;
+
+  const apZone = getZoneById(ap.zoneId);
+  if (!apZone) return -Infinity;
+
+  const dx = zone.x - apZone.x;
+  const dz = zone.z - apZone.z;
+
+  const distance = Math.max(
+    1,
+    Math.sqrt(dx * dx + dz * dz)
+  );
+
+  const frequency = settings.frequencyMHz;
+  const fspl1m = calculateFSPL1m(frequency);
+
+  const distanceLoss =
+    10 * settings.pathLossExponent *
+    Math.log10(distance);
+
+  const floorDifference = Math.abs(
+    zone.floor - apZone.floor
+  );
+
+  const floorLoss =
+    floorDifference * settings.floorLossPerFloor;
+
+  const txPower =
+    ap.txPower[settings.band] ??
+    profile.txPower[settings.band];
+
+  const antennaGain =
+    Number(ap.antennaGain ?? profile.antennaGain ?? 0);
+
+  return txPower +
+    antennaGain -
+    fspl1m -
+    distanceLoss -
+    floorLoss;
+}
+
+function calculateAllZones(
+  accessPoints = state.accessPoints,
+  zones = getValidZones(),
+  settings = getSettings()
+) {
+  return zones.map(zone => {
+    let bestRSSI = -Infinity;
+    let bestApId = null;
+
+    accessPoints.forEach(ap => {
+      const rssi = calculateRSSI(ap, zone, settings);
+
+      if (rssi > bestRSSI) {
+        bestRSSI = rssi;
+        bestApId = ap.id;
+      }
+    });
+
+    return {
+      zoneId: zone.id,
+      bestRSSI,
+      bestApId,
+      covered: bestRSSI >= settings.coverageThreshold
+    };
+  });
+}
+
+function getBestRSSI(zoneId, results = state.results) {
+  const result = results.find(item => item.zoneId === zoneId);
+  return result ? result.bestRSSI : -Infinity;
+}
+
+function getSignalRadius(ap, settings = getSettings()) {
+  const profile = getProfile(ap.profileId);
+  if (!profile) return 0;
+
+  const txPower =
+    ap.txPower[settings.band] ??
+    profile.txPower[settings.band];
+
+  const threshold = settings.coverageThreshold;
+  const fspl1m = calculateFSPL1m(settings.frequencyMHz);
+
+  const exponent = settings.pathLossExponent;
+
+  const radius = Math.pow(
+    10,
+    (
+      txPower +
+      Number(ap.antennaGain ?? 0) -
+      fspl1m -
+      threshold
+    ) / (10 * exponent)
+  );
+
+  return clamp(radius, 1, 100);
+}
+
+/* =========================================================
+   12. RSSI評価・統計
+========================================================= */
+
+function calculateStatistics() {
+  const zones = getValidZones();
+  const results = state.results;
+
+  const totalZones = zones.length;
+
+  const covered = results.filter(
+    result => result.covered
+  ).length;
+
+  const uncovered = totalZones - covered;
+
+  const coverage = totalZones
+    ? covered / totalZones * 100
+    : 0;
+
+  const priorityZones = zones.filter(
+    zone => zone.priority >= 2
+  );
+
+  const priorityResults = priorityZones.map(zone =>
+    results.find(result => result.zoneId === zone.id)
+  ).filter(Boolean);
+
+  const priorityCovered = priorityResults.filter(
+    result => result.covered
+  ).length;
+
+  const priorityCoverage = priorityZones.length
+    ? priorityCovered / priorityZones.length * 100
+    : null;
+
+  const cost = state.accessPoints.reduce(
+    (sum, ap) => sum + ap.price,
+    0
+  );
+
+  const remaining = state.budget - cost;
+
+  const distribution = {
+    good: results.filter(r => r.bestRSSI >= -67).length,
+    caution: results.filter(
+      r => r.bestRSSI >= -75 && r.bestRSSI < -67
+    ).length,
+    weak: results.filter(r => r.bestRSSI < -75).length
+  };
+
+  const profileCounts = {};
+
+  state.accessPoints.forEach(ap => {
+    const profile = getProfile(ap.profileId);
+    if (!profile) return;
+
+    if (!profileCounts[ap.profileId]) {
+      profileCounts[ap.profileId] = {
+        name: profile.model,
+        count: 0,
+        cost: 0
+      };
+    }
+
+    profileCounts[ap.profileId].count++;
+    profileCounts[ap.profileId].cost += ap.price;
+  });
+
+  return {
+    totalZones,
+    covered,
+    uncovered,
+    coverage,
+    priorityZones: priorityZones.length,
+    priorityCovered,
+    priorityCoverage,
+    cost,
+    remaining,
+    distribution,
+    profileCounts
+  };
+}
+
+function updateStats() {
+  const stats = calculateStatistics();
+
+  $("statAP").textContent = state.accessPoints.length;
+  $("statCost").textContent = yen(stats.cost);
+  $("statCoverage").textContent =
+    stats.coverage.toFixed(1) + "%";
+
+  $("statPriority").textContent =
+    stats.priorityCoverage === null
+      ? "対象なし"
+      : stats.priorityCoverage.toFixed(1) + "%";
+
+  $("statRemaining").textContent = yen(stats.remaining);
+
+  const achieved =
+    stats.coverage >= state.targetCoverage &&
+    (
+      stats.priorityCoverage === null ||
+      stats.priorityCoverage >= state.targetCoverage
+    ) &&
+    stats.cost <= state.budget;
+
+  $("statGoal").textContent = achieved ? "達成" : "未達";
+  $("statGoal").className =
+    "value " + (achieved ? "good" : "warn");
+
+  $("statZones").textContent = stats.totalZones;
+  $("statCovered").textContent = stats.covered;
+  $("statUncovered").textContent = stats.uncovered;
+
+  const profileLines = Object.values(stats.profileCounts).map(
+    item =>
+      `${item.name}：${item.count}台 / ${yen(item.cost)}`
+  );
+
+  $("profileStatistics").innerHTML =
+    profileLines.length
+      ? profileLines.join("<br>")
+      : "機種別内訳：AP未設置";
+
+  $("rssiDistribution").innerHTML =
+    `良好（-67dBm以上）：${stats.distribution.good}区画<br>` +
+    `注意（-75〜-67dBm）：${stats.distribution.caution}区画<br>` +
+    `弱い（-75dBm未満）：${stats.distribution.weak}区画`;
+
+  return stats;
+}
+
+/* =========================================================
+   13. 候補評価
+========================================================= */
+
+function getZoneWeight(zone, mode) {
+  if (mode === "priority") {
+    if (zone.priority >= 3) return 8;
+    if (zone.priority === 2) return 4;
+    return 1;
+  }
+
+  if (zone.priority >= 3) return 3;
+  if (zone.priority === 2) return 2;
+  return 1;
+}
+
+function calculateOptimizationGain(
+  candidate,
+  results = state.results,
+  mode = state.optimizationMode
+) {
+  const settings = getSettings();
+
+  const profile = getProfile(candidate.profileId);
+  if (!profile) return -Infinity;
+
+  const candidateAP = {
+    ...candidate,
+    txPower: { ...profile.txPower },
+    antennaGain: profile.antennaGain
+  };
+
+  let gain = 0;
+
+  getValidZones().forEach(zone => {
+    const current = results.find(
+      result => result.zoneId === zone.id
+    );
+
+    const currentRSSI = current
+      ? current.bestRSSI
+      : -Infinity;
+
+    const candidateRSSI = calculateRSSI(
+      candidateAP,
+      zone,
+      settings
+    );
+
+    const weight = getZoneWeight(zone, mode);
+
+    const oldDeficit = Math.max(
+      0,
+      settings.coverageThreshold - currentRSSI
+    );
+
+    const newDeficit = Math.max(
+      0,
+      settings.coverageThreshold -
+      Math.max(currentRSSI, candidateRSSI)
+    );
+
+    const deficitGain = oldDeficit - newDeficit;
+
+    const coverageGain =
+      currentRSSI < settings.coverageThreshold &&
+      Math.max(currentRSSI, candidateRSSI) >=
+      settings.coverageThreshold
+        ? 10
+        : 0;
+
+    gain += weight * (deficitGain + coverageGain);
+  });
+
+  return gain;
+}
+
+function evaluateCandidate(candidate, zones, results) {
+  return calculateOptimizationGain(
+    candidate,
+    results,
+    state.optimizationMode
+  );
+}
+
+/* =========================================================
+   14. 最適化本体
+========================================================= */
+
+function optimizePlacement(settings = {}) {
+  if (state.profileMode === "mixed") {
+    return optimizeMixedProfiles(settings);
+  }
+
+  return optimizeFixedProfile(
+    state.selectedProfile,
+    settings
+  );
+}
+
+function optimizeFixedProfile(profileId, options = {}) {
+  const profile = getProfile(profileId);
+  if (!profile) return null;
+
+  return runGreedyOptimization([profile], options);
+}
+
+function optimizeMixedProfiles(options = {}) {
+  return runGreedyOptimization(
+    Object.values(profileDB),
+    options
+  );
+}
+
+function runGreedyOptimization(profiles, options = {}) {
+  const budget = Number(options.budget ?? state.budget);
+  const target = Number(
+    options.targetCoverage ?? state.targetCoverage
+  );
+
+  const originalAPs = state.accessPoints.map(ap => ({
+    ...ap,
+    txPower: { ...ap.txPower }
+  }));
+
+  let workingAPs = originalAPs.map(ap => ({ ...ap }));
+  let results = calculateAllZones(workingAPs);
+
+  const startingStats = calculateStatisticsFrom(
+    results,
+    workingAPs
+  );
+
+  const initialCoverage = startingStats.coverage;
+  const initialPriorityCoverage =
+    startingStats.priorityCoverage;
+
+  let spent = workingAPs.reduce(
+    (sum, ap) => sum + ap.price,
+    0
+  );
+
+  const placed = [];
+  const maxIterations = 100;
+
+  for (let iteration = 0; iteration < maxIterations; iteration++) {
+    const stats = calculateStatisticsFrom(
+      results,
+      workingAPs
+    );
+
+    const priorityDone =
+      stats.priorityCoverage === null ||
+      stats.priorityCoverage >= target;
+
+    if (
+      stats.coverage >= target &&
+      priorityDone
+    ) {
+      break;
+    }
+
+    let best = null;
+    let bestScore = 0;
+
+    for (const profile of profiles) {
+      if (spent + profile.price > budget) continue;
+
+      for (const zone of getValidZones()) {
+        const occupied = workingAPs.some(
+          ap => ap.zoneId === zone.id
+        );
+
+        if (occupied) continue;
+
+        const candidate = {
+          id: "candidate",
+          zoneId: zone.id,
+          floor: zone.floor,
+          row: zone.row,
+          col: zone.col,
+          profileId: profile.id,
+          price: profile.price,
+          txPower: { ...profile.txPower },
+          antennaGain: profile.antennaGain
+        };
+
+        const gain = calculateOptimizationGain(
+          candidate,
+          results,
+          state.optimizationMode
+        );
+
+        const score = gain / Math.max(1, profile.price);
+
+        if (score > bestScore) {
+          bestScore = score;
+          best = candidate;
+        }
+      }
+    }
+
+    if (!best || bestScore <= 0) break;
+
+    workingAPs.push({
+      ...best,
+      id: `optimized-${placed.length + 1}`
+    });
+
+    spent += best.price;
+    placed.push(best);
+
+    results = calculateAllZones(workingAPs);
+  }
+
+  const finalStats = calculateStatisticsFrom(
+    results,
+    workingAPs
+  );
+
+  const reached =
+    finalStats.coverage >= target &&
+    (
+      finalStats.priorityCoverage === null ||
+      finalStats.priorityCoverage >= target
+    );
+
+  const remaining = budget - spent;
+
+  let reason;
+
+  if (reached) {
+    reason = "目標カバー率を達成しました。";
+  } else if (remaining < Math.min(...profiles.map(p => p.price))) {
+    reason = "残予算では追加APを設置できません。";
+  } else {
+    reason = "追加設置による有効な改善候補がありません。";
+  }
+
+  const result = {
+    placed,
+    accessPoints: workingAPs,
+    stats: finalStats,
+    initialCoverage,
+    initialPriorityCoverage,
+    budget,
+    spent,
+    remaining,
+    reached,
+    reason,
+    improvement: finalStats.coverage - initialCoverage,
+    priorityImprovement:
+      finalStats.priorityCoverage === null ||
+      initialPriorityCoverage === null
+        ? null
+        : finalStats.priorityCoverage -
+          initialPriorityCoverage
+  };
+
+  state.lastOptimization = result;
+
+  return result;
+}
+
+function calculateStatisticsFrom(results, accessPoints) {
+  const zones = getValidZones();
+
+  const covered = results.filter(
+    result => result.covered
+  ).length;
+
+  const coverage = zones.length
+    ? covered / zones.length * 100
+    : 0;
+
+  const priorityZones = zones.filter(
+    zone => zone.priority >= 2
+  );
+
+  const priorityCovered = priorityZones.filter(zone => {
+    const result = results.find(
+      item => item.zoneId === zone.id
+    );
+
+    return result && result.covered;
+  }).length;
+
+  const priorityCoverage = priorityZones.length
+    ? priorityCovered / priorityZones.length * 100
+    : null;
+
+  const cost = accessPoints.reduce(
+    (sum, ap) => sum + ap.price,
+    0
+  );
+
+  return {
+    coverage,
+    covered,
+    uncovered: zones.length - covered,
+    priorityCoverage,
+    priorityZones: priorityZones.length,
+    cost
+  };
+}
+
+function applyOptimizationResult(result) {
+  if (!result) return;
+
+  state.accessPoints = result.accessPoints.map(ap => ({
+    ...ap,
+    txPower: { ...ap.txPower }
+  }));
+
+  recalculateAll();
+}
+
+function showOptimizationResult(result) {
+  const element = $("optimizationResult");
+  if (!element || !result) return;
+
+  element.innerHTML =
+    `<b>${result.reached ? "目標達成" : "目標未達"}</b><br>` +
+    `設置AP追加：${result.placed.length}台<br>` +
+    `使用予算：${yen(result.spent)}<br>` +
+    `残予算：${yen(result.remaining)}<br>` +
+    `全体カバー率：${result.initialCoverage.toFixed(1)}% → ${result.stats.coverage.toFixed(1)}%<br>` +
+    `改善量：+${result.improvement.toFixed(1)}ポイント<br>` +
+    `優先エリア改善：${
+      result.priorityImprovement === null
+        ? "対象なし"
+        : "+" + result.priorityImprovement.toFixed(1) + "ポイント"
+    }<br>` +
+    `追加設置数：${result.placed.length}台<br>` +
+    `評価：${result.reason}<br>` +
+    `<button id="applyOptimization" class="primary" style="width:100%;margin-top:8px">この配置を適用</button>`;
+
+  $("applyOptimization").addEventListener("click", () => {
+    applyOptimizationResult(result);
+  });
+}
+
+/* =========================================================
+   15. 一括再計算
+========================================================= */
+
+
+function updateAssumptionSummary() {
+  const settings = getSettings();
+
+  $("assumptionSummary").innerHTML =
+    `モデル版：${MODEL_VERSION}<br>` +
+    `周波数：${settings.frequencyMHz}MHz<br>` +
+    `距離減衰指数：${settings.pathLossExponent}<br>` +
+    `階層間減衰：${settings.floorLossPerFloor}dB/階<br>` +
+    `カバー判定：${settings.coverageThreshold}dBm<br>` +
+    `<b>推定値であり、実測による保証値ではありません。</b>`;
+}
+// ============================================================
+// 15. 描画・操作・出力・初期化
+// ============================================================
+
+// ---------- 共通補助関数 ----------
+
+function getElement(id) {
+  return document.getElementById(id);
+}
+
+function getCurrentFloor() {
+  const el = getElement("editFloor");
+  const value = el ? Number(el.value) : 1;
+  return Math.max(1, Math.min(state.building.floors, value || 1));
+}
+
+function getAPList() {
+  return state.accessPoints || state.aps || [];
+}
+
+function getZoneResult(id) {
+  if (Array.isArray(state.results)) {
+    return state.results.find(item => item.zoneId === id) || null;
+  }
+
+  return state.roomResults?.[id] || null;
+}
+
+function getSignalColor(rssi) {
+  if (rssi === null || rssi === undefined || !Number.isFinite(rssi)) {
+    return "#343b49";
+  }
+  if (rssi >= -67) return "#39b982";
+  if (rssi >= -75) return "#e6bd4c";
+  return "#e45d65";
+}
+
+function getZoneFill(zone) {
+  const result = getZoneResult(zone.id);
+
+  if (state.displayMode === "priority") {
+    if (zone.priority === 3) return "#d85b69";
+    if (zone.priority === 2) return "#e5a84d";
+    if (zone.priority === 1) return "#547da8";
+    return "#343b49";
+  }
+
+  if (state.displayMode === "plain") {
+    return "#485466";
+  }
+
+  return getSignalColor(result?.bestRSSI);
+}
+
+function getZoneRSSI(zone) {
+  const result = getZoneResult(zone.id);
+  return result?.bestRSSI ?? null;
+}
+
+function getProfileName(profileId) {
+  const profile = profileDB[profileId];
+  return profile ? profile.model : "未登録";
+}
+
+function getAPProfile(ap) {
+  return profileDB[ap.profileId] || null;
+}
+
+function getAPPosition(ap) {
+  const zone = getZoneById(ap.zoneId || ap.id);
+  if (!zone) return null;
+  return zone;
+}
+
+function setText(id, value) {
+  const el = getElement(id);
+  if (el) el.textContent = value;
+}
+
+
+// ---------- 3D描画 ----------
+
+function init3D() {
+  const container = getElement("view3d");
+  if (!container)  return;
+
+  if (state.renderer) {
+    state.renderer.dispose();
+    container.innerHTML = "";
+  }
+
+  const width = Math.max(container.clientWidth, 320);
+  const height = Math.max(container.clientHeight, 300);
+
+  state.scene = new THREE.Scene();
+  state.scene.background = new THREE.Color("#111824");
+
+  state.camera = new THREE.PerspectiveCamera(
+    45,
+    width / height,
+    0.1,
+    2000
+  );
+
+  state.camera.position.set(38, 34, 45);
+  state.camera.lookAt(15, 7, 10);
+
+  state.renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    alpha: false
+  });
+
+  state.renderer.setPixelRatio(1);
+  state.renderer.setSize(width, height);
+  state.renderer.shadowMap.enabled = true;
+
+  container.innerHTML = "";
+  container.appendChild(state.renderer.domElement);
+
+  const ambient = new THREE.AmbientLight(0xffffff, 1.25);
+  state.scene.add(ambient);
+
+  const light = new THREE.DirectionalLight(0xffffff, 1.4);
+  light.position.set(30, 50, 25);
+  state.scene.add(light);
+
+  const grid = new THREE.GridHelper(100, 20, 0x536174, 0x283444);
+  grid.position.y = -0.15;
+  state.scene.add(grid);
+
+  state.meshGroups = {
+    building: new THREE.Group(),
+    heatmap: new THREE.Group(),
+    aps: new THREE.Group(),
+    walls: new THREE.Group()
+  };
+
+  Object.values(state.meshGroups).forEach(group => {
+    state.scene.add(group);
+  });
+
+  setup3DControls();
+  render3D();
+  animate3D();
+
+  state.initialized = true;
+}
+
+function setup3DControls() {
+  const canvas = state.renderer?.domElement;
+  if (!canvas) return;
+
+  let dragging = false;
+  let lastX = 0;
+  let lastY = 0;
+
+  canvas.addEventListener("pointerdown", event => {
+    dragging = true;
+    lastX = event.clientX;
+    lastY = event.clientY;
+    canvas.setPointerCapture(event.pointerId);
+  });
+
+  canvas.addEventListener("pointerup", () => {
+    dragging = false;
+  });
+
+  canvas.addEventListener("pointercancel", () => {
+    dragging = false;
+  });
+
+  canvas.addEventListener("pointermove", event => {
+    if (!dragging || !state.camera) return;
+
+    const dx = event.clientX - lastX;
+    const dy = event.clientY - lastY;
+
+    lastX = event.clientX;
+    lastY = event.clientY;
+
+    const target = new THREE.Vector3(15, 7, 10);
+    const offset = state.camera.position.clone().sub(target);
+
+    const spherical = new THREE.Spherical().setFromVector3(offset);
+
+    spherical.theta -= dx * 0.012;
+    spherical.phi = Math.max(
+      0.15,
+      Math.min(Math.PI / 2.05, spherical.phi + dy * 0.012)
+    );
+
+    offset.setFromSpherical(spherical);
+    state.camera.position.copy(target.add(offset));
+    state.camera.lookAt(15, 7, 10);
+  });
+
+  canvas.addEventListener("wheel", event => {
+    event.preventDefault();
+
+    const target = new THREE.Vector3(15, 7, 10);
+    const offset = state.camera.position.clone().sub(target);
+
+    offset.multiplyScalar(event.deltaY > 0 ? 1.08 : 0.92);
+
+    const distance = offset.length();
+    if (distance < 12 || distance > 180) return;
+
+    state.camera.position.copy(target.add(offset));
+    state.camera.lookAt(15, 7, 10);
+  }, { passive: false });
+}
+
+function animate3D() {
+  if (!state.renderer || !state.scene || !state.camera) return;
+
+  requestAnimationFrame(animate3D);
+  state.renderer.render(state.scene, state.camera);
+}
+
+function clearGroup(group) {
+  if (!group) return;
+
+  while (group.children.length) {
+    const object = group.children[0];
+    group.remove(object);
+
+    if (object.geometry) object.geometry.dispose();
+
+    if (object.material) {
+      if (Array.isArray(object.material)) {
+        object.material.forEach(material => material.dispose());
+      } else {
+        object.material.dispose();
+      }
+    }
+  }
+}
+
+function renderBuilding() {
+  if (!state.scene || !state.meshGroups) return;
+
+  const group = state.meshGroups.building;
+  clearGroup(group);
+
+  const cellWidth = state.building.cellWidth;
+  const cellDepth = state.building.cellDepth;
+  const floorHeight = state.building.floorHeight;
+
+  state.zones.forEach(zone => {
+    const geometry = new THREE.BoxGeometry(
+      cellWidth,
+      0.12,
+      cellDepth
+    );
+
+    const material = new THREE.MeshStandardMaterial({
+      color: 0x536174,
+      transparent: true,
+      opacity: 0.32,
+      roughness: 0.9
+    });
+
+    const mesh = new THREE.Mesh(geometry, material);
+
+    mesh.position.set(
+      zone.x,
+      zone.y - floorHeight / 2 + 0.06,
+      zone.z
+    );
+
+    group.add(mesh);
+  });
+
+  renderWalls();
+}
+
+function renderWalls() {
+  if (!state.meshGroups?.walls) return;
+
+  const group = state.meshGroups.walls;
+  clearGroup(group);
+
+  const showWalls = getElement("showWalls")?.checked ?? true;
+  if (!showWalls) return;
+
+  const cellWidth = state.building.cellWidth;
+  const cellDepth = state.building.cellDepth;
+  const floorHeight = state.building.floorHeight;
+
+  const material = new THREE.MeshStandardMaterial({
+    color: 0x9aa9bc,
+    transparent: true,
+    opacity: 0.13,
+    roughness: 1
+  });
+
+  const floors = {};
+
+  state.zones.forEach(zone => {
+    if (!floors[zone.floor]) floors[zone.floor] = [];
+    floors[zone.floor].push(zone);
+  });
+
+  Object.entries(floors).forEach(([floor, zones]) => {
+    const y = Number(floor) * floorHeight;
+    const positions = zones.map(z => ({
+      x: z.x,
+      z: z.z
+    }));
+
+    const minX = Math.min(...positions.map(p => p.x));
+    const maxX = Math.max(...positions.map(p => p.x));
+    const minZ = Math.min(...positions.map(p => p.z));
+    const maxZ = Math.max(...positions.map(p => p.z));
+
+    const wallHeight = floorHeight * 0.82;
+    const wallThickness = 0.12;
+
+    const wallSpecs = [
+      {
+        x: (minX + maxX) / 2,
+        z: minZ - cellDepth / 2,
+        w: maxX - minX + cellWidth,
+        d: wallThickness
+      },
+      {
+        x: (minX + maxX) / 2,
+        z: maxZ + cellDepth / 2,
+        w: maxX - minX + cellWidth,
+        d: wallThickness
+      },
+      {
+        x: minX - cellWidth / 2,
+        z: (minZ + maxZ) / 2,
+        w: wallThickness,
+        d: maxZ - minZ + cellDepth
+      },
+      {
+        x: maxX + cellWidth / 2,
+        z: (minZ + maxZ) / 2,
+        w: wallThickness,
+        d: maxZ - minZ + cellDepth
+      }
+    ];
+
+    wallSpecs.forEach(spec => {
+      const geometry = new THREE.BoxGeometry(
+        spec.w,
+        wallHeight,
+        spec.d
+      );
+
+      const mesh = new THREE.Mesh(geometry, material.clone());
+
+      mesh.position.set(
+        spec.x,
+        y - floorHeight / 2 + wallHeight / 2,
+        spec.z
+      );
+
+      group.add(mesh);
+    });
+  });
+}
+
+function renderHeatmap() {
+  if (!state.meshGroups?.heatmap) return;
+
+  const group = state.meshGroups.heatmap;
+  clearGroup(group);
+
+  state.zones.forEach(zone => {
+    const rssi = getZoneRSSI(zone);
+    const color = getZoneFill(zone);
+
+    const geometry = new THREE.BoxGeometry(
+      state.building.cellWidth * 0.94,
+      0.16,
+      state.building.cellDepth * 0.94
+    );
+
+    const material = new THREE.MeshStandardMaterial({
+      color,
+      transparent: true,
+      opacity: 0.82,
+      roughness: 0.85
+    });
+
+    const mesh = new THREE.Mesh(geometry, material);
+
+    mesh.position.set(
+      zone.x,
+      zone.y + 0.12,
+      zone.z
+    );
+
+    group.add(mesh);
+  });
+}
+
+function renderAPMarkers() {
+  if (!state.meshGroups?.aps) return;
+
+  const group = state.meshGroups.aps;
+  clearGroup(group);
+
+  getAPList().forEach(ap => {
+    const zone = getAPPosition(ap);
+    if (!zone) return;
+
+    const geometry = new THREE.SphereGeometry(0.65, 16, 12);
+
+    const material = new THREE.MeshStandardMaterial({
+      color: 0x48b8ff,
+      emissive: 0x174b75,
+      roughness: 0.35
+    });
+
+    const marker = new THREE.Mesh(geometry, material);
+
+    marker.position.set(
+      zone.x,
+      zone.y + 0.65,
+      zone.z
+    );
+
+    group.add(marker);
+
+    const stemGeometry = new THREE.CylinderGeometry(
+      0.045,
+      0.045,
+      0.7,
+      8
+    );
+
+    const stem = new THREE.Mesh(
+      stemGeometry,
+      new THREE.MeshStandardMaterial({ color: 0x48b8ff })
+    );
+
+    stem.position.set(
+      zone.x,
+      zone.y + 0.15,
+      zone.z
+    );
+
+    group.add(stem);
+  });
+}
+
+function render3D() {
+  if (!state.scene || !state.meshGroups) return;
+
+  renderBuilding();
+  renderHeatmap();
+  renderAPMarkers();
+
+  if (state.renderer && state.camera) {
+    state.renderer.render(state.scene, state.camera);
+  }
+}
+
+
+// ---------- 2Dフロア操作 ----------
+
+function renderFloor2D() {
+  const canvas = getElement("floorCanvas");
+  if (!canvas) return;
+
+  const ctx = canvas.getContext("2d");
+  const width = canvas.width;
+  const height = canvas.height;
+
+  ctx.clearRect(0, 0, width, height);
+
+  ctx.fillStyle = "#151e2b";
+  ctx.fillRect(0, 0, width, height);
+
+  const floor = getCurrentFloor();
+  const zones = state.zones.filter(z => z.floor === floor);
+
+  const cols = Math.max(
+    1,
+    Math.round(
+      Math.max(...zones.map(z => z.col), 0) + 1
+    )
+  );
+
+  const rows = Math.max(
+    1,
+    Math.round(
+      Math.max(...zones.map(z => z.row), 0) + 1
+    )
+  );
+
+  const margin = 28;
+  const cellSize = Math.min(
+    (width - margin * 2) / cols,
+    (height - margin * 2) / rows
+  );
+
+  const offsetX = (width - cols * cellSize) / 2;
+  const offsetY = (height - rows * cellSize) / 2;
+
+  zones.forEach(zone => {
+    const x = offsetX + zone.col * cellSize;
+    const y = offsetY + zone.row * cellSize;
+
+    ctx.fillStyle = getZoneFill(zone);
+    ctx.fillRect(
+      x + 2,
+      y + 2,
+      cellSize - 4,
+      cellSize - 4
+    );
+
+    ctx.strokeStyle = "#7c899a";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(
+      x + 2,
+      y + 2,
+      cellSize - 4,
+      cellSize - 4
+    );
+
+    if (zone.priority >= 2) {
+      ctx.strokeStyle = zone.priority === 3 ? "#ff6677" : "#ffc45e";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(
+        x + 4,
+        y + 4,
+        cellSize - 8,
+        cellSize - 8
+      );
+    }
+
+    const ap = getAPList().find(
+      item => (item.zoneId || item.id) === zone.id
+    );
+
+    if (ap) {
+      ctx.beginPath();
+      ctx.arc(
+        x + cellSize / 2,
+        y + cellSize / 2,
+        Math.max(5, cellSize * 0.15),
+        0,
+        Math.PI * 2
+      );
+
+      ctx.fillStyle = "#43c5ff";
+      ctx.fill();
+
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    if (cellSize >= 48) {
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      const rssi = getZoneRSSI(zone);
+
+      if (rssi !== null && state.displayMode === "heat") {
+        ctx.fillText(
+          `${Math.round(rssi)} dBm`,
+          x + cellSize / 2,
+          y + cellSize / 2 + cellSize * 0.28
+        );
+      } else if (zone.priority >= 2) {
+        ctx.fillText(
+          zone.priority === 3 ? "高" : "中",
+          x + cellSize / 2,
+          y + cellSize / 2 + cellSize * 0.28
+        );
+      }
+    }
+  });
+
+  const selected = getZoneById(state.selectedZoneId);
+
+  if (selected && selected.floor === floor) {
+    const x = offsetX + selected.col * cellSize;
+    const y = offsetY + selected.row * cellSize;
+
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(
+      x + 1,
+      y + 1,
+      cellSize - 2,
+      cellSize - 2
+    );
+  }
+
+  canvas.dataset.offsetX = offsetX;
+  canvas.dataset.offsetY = offsetY;
+  canvas.dataset.cellSize = cellSize;
+  canvas.dataset.cols = cols;
+  canvas.dataset.rows = rows;
+
+  updateSelectedZoneLabel();
+}
+
+function updateSelectedZoneLabel() {
+  const zone = getZoneById(state.selectedZoneId);
+  const el = getElement("selectedZone");
+
+  if (!el) return;
+
+  if (!zone) {
+    el.textContent = "区画未選択";
+    return;
+  }
+
+  el.textContent =
+    `${zone.floor}階 / ${zone.row + 1}行 ${zone.col + 1}列 / 優先度 ${zone.priority}`;
+}
+
+function handleFloorClick(event) {
+  const canvas = getElement("floorCanvas");
+  if (!canvas) return;
+
+  const rect = canvas.getBoundingClientRect();
+
+  const x = (event.clientX - rect.left) * canvas.width / rect.width;
+  const y = (event.clientY - rect.top) * canvas.height / rect.height;
+
+  const offsetX = Number(canvas.dataset.offsetX);
+  const offsetY = Number(canvas.dataset.offsetY);
+  const cellSize = Number(canvas.dataset.cellSize);
+
+  if (!Number.isFinite(cellSize) || cellSize <= 0) return;
+
+  const col = Math.floor((x - offsetX) / cellSize);
+  const row = Math.floor((y - offsetY) / cellSize);
+
+  const floor = getCurrentFloor();
+
+  const zone = state.zones.find(z =>
+    z.floor === floor &&
+    z.row === row &&
+    z.col === col
+  );
+
+  if (!zone) return;
+
+  state.selectedZoneId = zone.id;
+
+  if (state.editMode === "add") {
+    const exists = getAPList().some(
+      ap => (ap.zoneId || ap.id) === zone.id
+    );
+
+    if (!exists) {
+      addAP(zone.id);
+    }
+  } else if (state.editMode === "remove") {
+    const ap = getAPList().find(
+      item => (item.zoneId || item.id) === zone.id
+    );
+
+    if (ap) {
+      removeAP(ap.id);
+    }
+  } else if (state.editMode === "priority") {
+    setPriority(zone.id, Number(getElement("priorityLevel")?.value || 0));
+  }
+
+  recalculateAll();
+  renderFloor2D();
+}
+
+
+// ---------- フロア比較 ----------
+
+function renderFloorComparison() {
+  const container = getElement("compareGrid");
+  if (!container) return;
+
+  const floors = Math.min(4, state.building.floors);
+
+  container.innerHTML = "";
+
+  for (let floor = 1; floor <= floors; floor++) {
+    const card = document.createElement("div");
+    card.className = "compare-card";
+
+    const heading = document.createElement("div");
+    heading.className = "compare-title";
+    heading.textContent = `${floor}F`;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 300;
+    canvas.height = 210;
+    canvas.style.width = "100%";
+    canvas.style.display = "block";
+
+    card.appendChild(heading);
+    card.appendChild(canvas);
+    container.appendChild(card);
+
+    drawComparisonFloor(canvas, floor);
+  }
+}
+
+function drawComparisonFloor(canvas, floor) {
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = "#151e2b";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const zones = state.zones.filter(z => z.floor === floor);
+  if (!zones.length) return;
+
+  const maxCol = Math.max(...zones.map(z => z.col));
+  const maxRow = Math.max(...zones.map(z => z.row));
+
+  const cols = maxCol + 1;
+  const rows = maxRow + 1;
+
+  const margin = 15;
+  const cellSize = Math.min(
+    (canvas.width - margin * 2) / cols,
+    (canvas.height - margin * 2) / rows
+  );
+
+  const offsetX = (canvas.width - cols * cellSize) / 2;
+  const offsetY = (canvas.height - rows * cellSize) / 2;
+
+  const circleMode = state.compareMode === "circle";
+
+  zones.forEach(zone => {
+    const x = offsetX + zone.col * cellSize;
+    const y = offsetY + zone.row * cellSize;
+
+    ctx.fillStyle = getZoneFill(zone);
+    ctx.fillRect(
+      x + 1,
+      y + 1,
+      cellSize - 2,
+      cellSize - 2
+    );
+
+    ctx.strokeStyle = "#738093";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
+
+    if (zone.priority >= 2) {
+      ctx.strokeStyle = "#ffbf58";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(
+        x + 3,
+        y + 3,
+        cellSize - 6,
+        cellSize - 6
+      );
+    }
+  });
+
+  if (circleMode) {
+    getAPList().forEach(ap => {
+      const zone = getAPPosition(ap);
+      if (!zone || zone.floor !== floor) return;
+
+      const radius = getSignalRadius(ap, state.rfSettings);
+      const radiusInCells = radius / state.building.cellWidth;
+      const pxRadius = radiusInCells * cellSize;
+
+      const x = offsetX + (zone.col + 0.5) * cellSize;
+      const y = offsetY + (zone.row + 0.5) * cellSize;
+
+      ctx.beginPath();
+      ctx.arc(x, y, pxRadius, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(75,190,255,0.85)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    });
+  }
+
+  getAPList().forEach(ap => {
+    const zone = getAPPosition(ap);
+    if (!zone || zone.floor !== floor) return;
+
+    const x = offsetX + (zone.col + 0.5) * cellSize;
+    const y = offsetY + (zone.row + 0.5) * cellSize;
+
+    ctx.beginPath();
+    ctx.arc(x, y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = "#48caff";
+    ctx.fill();
+  });
+}
+
+
+// ---------- 表示モード ----------
+
+function setDisplayMode(mode) {
+  state.displayMode = mode;
+
+  const buttons = [
+    ["floorViewHeat", "heat"],
+    ["floorViewPlain", "plain"],
+    ["floorViewPriority", "priority"]
+  ];
+
+  buttons.forEach(([id, value]) => {
+    const el = getElement(id);
+    if (el) el.classList.toggle("active", value === mode);
+  });
+
+  renderFloor2D();
+  render3D();
+}
+
+function setEditMode(mode) {
+  state.editMode = mode;
+
+  const buttons = [
+    ["modeNormal", "normal"],
+    ["modeAdd", "add"],
+    ["modeRemove", "remove"],
+    ["modePriority", "priority"]
+  ];
+
+  buttons.forEach(([id, value]) => {
+    const el = getElement(id);
+    if (el) el.classList.toggle("active", value === mode);
+  });
+
+  const descriptions = {
+    normal: "区画を選択して状態を確認します。",
+    add: "区画を選択するとAPを設置します。",
+    remove: "区画を選択すると、その区画のAPを削除します。",
+    priority: "区画を選択すると優先度を変更します。"
+  };
+
+  setText("modeDescription", descriptions[mode] || "");
+}
+
+
+// ---------- 建物設定UI ----------
+
+function renderFloorShapeControls() {
+  const container = getElement("floorShapeControls");
+  if (!container) return;
+
+  container.innerHTML = "";
+
+  const shapeOptions = [
+    ["rectangle", "長方形"],
+    ["L", "L字"],
+    ["T", "T字"],
+    ["U", "コの字"],
+    ["step", "段差"],
+    ["cross", "十字"]
+  ];
+
+  for (let floor = 1; floor <= state.building.floors; floor++) {
+    const row = document.createElement("label");
+    row.className = "shape-row";
+
+    const title = document.createElement("span");
+    title.textContent = `${floor}階`;
+
+    const select = document.createElement("select");
+    select.dataset.floor = floor;
+
+    shapeOptions.forEach(([value, label]) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      select.appendChild(option);
+    });
+
+    const shape = state.building.floorShapes.find(
+      item => item.floor === floor
+    );
+
+    select.value = shape?.shape || "rectangle";
+
+    row.appendChild(title);
+    row.appendChild(select);
+    container.appendChild(row);
+  }
+}
+
+function applyBuildingSettings() {
+  const floors = Math.max(
+    1,
+    Math.min(20, Number(getElement("floorCount")?.value || 5))
+  );
+
+  const floorHeight = Math.max(
+    2,
+    Math.min(8, Number(getElement("floorHeight")?.value || 3))
+  );
+
+  const cellWidth = Math.max(
+    2,
+    Math.min(20, Number(getElement("cellWidth")?.value || 5))
+  );
+
+  const cellDepth = Math.max(
+    2,
+    Math.min(20, Number(getElement("cellDepth")?.value || 5))
+  );
+
+  const oldShapes = state.building.floorShapes || [];
+
+  const floorShapes = [];
+
+  for (let floor = 1; floor <= floors; floor++) {
+    const select = document.querySelector(
+      `#floorShapeControls select[data-floor="${floor}"]`
+    );
+
+    floorShapes.push({
+      floor,
+      shape: select?.value || oldShapes.find(s => s.floor === floor)?.shape || "rectangle"
+    });
+  }
+
+  state.building.floors = floors;
+  state.building.floorHeight = floorHeight;
+  state.building.cellWidth = cellWidth;
+  state.building.cellDepth = cellDepth;
+  state.building.floorShapes = floorShapes;
+
+  generateBuilding();
+  generateZones();
+
+  state.accessPoints = [];
+  state.ap = state.accessPoints;
+  state.selectedZoneId = null;
+
+  renderFloorShapeControls();
+
+  const floorSelect = getElement("editFloor");
+  if (floorSelect) {
+    floorSelect.innerHTML = "";
+
+    for (let floor = 1; floor <= floors; floor++) {
+      const option = document.createElement("option");
+      option.value = floor;
+      option.textContent = `${floor}階`;
+      floorSelect.appendChild(option);
+    }
+  }
+
+  recalculateAll();
+}
+
+
+// ---------- RF設定UI ----------
+
+function applyRFSettings() {
+  const band = getElement("bandSelect")?.value || "5";
+  const environment = getElement("environmentSelect")?.value || "rc";
+
+  state.rfSettings.band = band;
+  state.rfSettings.environment = environment;
+
+  const exponentInput = getElement("pathLossExponent");
+
+  if (environment !== "custom") {
+    const presets = {
+      rc: 3.0,
+      wood: 2.4,
+      steel: 2.8
+    };
+
+    if (presets[environment] !== undefined) {
+      state.rfSettings.pathLossExponent = presets[environment];
+
+      if (exponentInput) {
+        exponentInput.value = presets[environment];
+      }
+    }
+  } else if (exponentInput) {
+    state.rfSettings.pathLossExponent = Number(exponentInput.value || 3.0);
+  }
+
+  state.rfSettings.floorLossPerFloor = Number(
+    getElement("floorLoss")?.value || 15
+  );
+
+  state.rfSettings.coverageThreshold = Number(
+    getElement("coverageThreshold")?.value || -75
+  );
+
+  if (exponentInput) {
+    state.rfSettings.pathLossExponent = Number(
+      exponentInput.value || state.rfSettings.pathLossExponent || 3
+    );
+  }
+
+  setText(
+    "pathLossValue",
+    Number(state.rfSettings.pathLossExponent).toFixed(1)
+  );
+
+  setText(
+    "floorLossValue",
+    `${state.rfSettings.floorLossPerFloor} dB`
+  );
+
+  recalculateAll();
+}
+
+
+// ---------- 機種・予算表示 ----------
+
+function updateProfileInfo() {
+  const profileId = getElement("deviceProfile")?.value || state.selectedProfile;
+  const profile = profileDB[profileId];
+
+  const el = getElement("profileInfo");
+  if (!el || !profile) return;
+
+  state.selectedProfile = profileId;
+
+  el.textContent =
+    `${profile.model} / ${profile.price.toLocaleString("ja-JP")}円 / 仮登録値`;
+}
+
+function updateBudgetDisplay() {
+  const budget = Number(getElement("budget")?.value || 0);
+  const target = Number(getElement("targetCoverage")?.value || 0);
+
+  state.budget = budget;
+  state.targetCoverage = target;
+
+  const budgetLabel = getElement("budgetValue");
+  if (budgetLabel) {
+    budgetLabel.textContent = `${budget.toLocaleString("ja-JP")}円`;
+  }
+
+  const targetLabel = getElement("targetCoverageValue");
+  if (targetLabel) {
+    targetLabel.textContent = `${target}%`;
+  }
+}
+
+
+// ---------- 統計表示 ----------
+
+function updateDetailedStatistics() {
+  const stats = calculateStatistics();
+
+  setText("statZones", stats.totalZones);
+  setText("statCovered", stats.coveredZones);
+  setText("statUncovered", stats.uncoveredZones);
+
+  const distribution = getElement("rssiDistribution");
+
+  if (distribution) {
+    const counts = {
+      good: 0,
+      warning: 0,
+      weak: 0,
+      unknown: 0
+    };
+
+    state.zones.forEach(zone => {
+      const rssi = getZoneRSSI(zone);
+
+      if (rssi === null) {
+        counts.unknown++;
+      } else if (rssi >= -67) {
+        counts.good++;
+      } else if (rssi >= -75) {
+        counts.warning++;
+      } else {
+        counts.weak++;
+      }
+    });
+
+    distribution.innerHTML = `
+      <div>良好（-67 dBm以上）：${counts.good}</div>
+      <div>注意（-75〜-67 dBm）：${counts.warning}</div>
+      <div>弱い（-75 dBm未満）：${counts.weak}</div>
+      <div>未評価：${counts.unknown}</div>
+    `;
+  }
+}
+
+
+// ---------- 再計算の統合 ----------
+
+function recalculateAll() {
+  if (!state.zones || !state.zones.length) return;
+
+  const settings = getSettings();
+
+  const results = calculateAllZones(
+    getAPList(),
+    state.zones,
+    settings
+  );
+
+  state.results = results;
+  state.roomResults = results;
+
+  updateStats();
+  updateDetailedStatistics();
+  updateAssumptionSummary();
+
+  renderFloor2D();
+  render3D();
+  renderFloorComparison();
+}
+
+
+// ---------- CSV出力 ----------
+
+function downloadFile(filename, content, mimeType) {
+  const blob = new Blob(
+    [content],
+    { type: mimeType }
+  );
+
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+
+  anchor.href = url;
+  anchor.download = filename;
+
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function exportCSV() {
+  const rows = [
+    [
+      "区画ID",
+      "階",
+      "X座標(m)",
+      "Z座標(m)",
+      "優先度",
+      "RSSI(dBm)",
+      "最強AP ID",
+      "AP機種"
+    ]
+  ];
+
+  state.zones.forEach(zone => {
+    const result = getZoneResult(zone.id);
+    const ap = getAPList().find(
+      item => item.id === result?.bestApId
+    );
+
+    rows.push([
+      zone.id,
+      zone.floor,
+      zone.x,
+      zone.z,
+      zone.priority,
+      result?.bestRSSI ?? "",
+      result?.bestApId ?? "",
+      ap ? getProfileName(ap.profileId) : ""
+    ]);
+  });
+
+  const csv = "\uFEFF" + rows.map(row =>
+    row.map(value => {
+      const text = String(value ?? "");
+      return `"${text.replace(/"/g, '""')}"`;
+    }).join(",")
+  ).join("\r\n");
+
+  downloadFile(
+    "wifi_optimizer_results.csv",
+    csv,
+    "text/csv;charset=utf-8"
+  );
+}
+
+
+// ---------- JSON出力 ----------
+
+function exportJSON() {
+  const output = {
+    modelVersion: "Wi-Fi 3D Optimizer v1.0",
+    exportedAt: new Date().toISOString(),
+
+    building: state.building,
+
+    zones: state.zones,
+
+    accessPoints: getAPList().map(ap => ({
+      ...ap,
+      profile: getAPProfile(ap)
+    })),
+
+    profiles: profileDB,
+
+    rfSettings: state.rfSettings,
+
+    results: state.zones.map(zone => ({
+      zoneId: zone.id,
+      floor: zone.floor,
+      row: zone.row,
+      col: zone.col,
+      x: zone.x,
+      y: zone.y,
+      z: zone.z,
+      priority: zone.priority,
+      result: getZoneResult(zone.id)
+    })),
+
+    assumptions: [
+      "本結果は設定条件に基づく推定値です。",
+      "壁材・壁厚・家具・人体・干渉・チャネル競合は初期モデルに含みません。",
+      "アンテナ利得など未確認の機種仕様は暫定値として扱います。",
+      "実際の通信品質を保証するものではありません。",
+      "詳細設計には現地調査・測定・専門家確認が必要です。"
+    ]
+  };
+
+  downloadFile(
+    "wifi_optimizer_project.json",
+    JSON.stringify(output, null, 2),
+    "application/json;charset=utf-8"
+  );
+}
+
+
+// ---------- PDF相当の提案書出力 ----------
+
+function exportPDF() {
+ 
+  const stats = calculateStatistics();
+
+  const apRows = getAPList().map(ap => {
+    const profile = getAPProfile(ap);
+
+    return `
+      <tr>
+        <td>${ap.id}</td>
+        <td>${profile?.manufacturer || "未登録"}</td>
+        <td>${profile?.model || "未登録"}</td>
+        <td>${(profile?.price || 0).toLocaleString("ja-JP")}円</td>
+      </tr>
+    `;
+  }).join("");
+
+  const report = `
+    <!DOCTYPE html>
+    <html lang="ja">
+    <head>
+      <meta charset="UTF-8">
+      <title>Wi-Fi配置検討レポート</title>
+      <style>
+        body {
+          font-family: sans-serif;
+          color: #222;
+          padding: 28px;
+          line-height: 1.6;
+        }
+        h1 { font-size: 22px; }
+        h2 {
+          font-size: 17px;
+          border-bottom: 1px solid #999;
+          padding-bottom: 5px;
+          margin-top: 28px;
+        }
+        table {
+          width: 100%;
+          border-collapse: collapse;
+          margin-top: 10px;
+        }
+        th, td {
+          border: 1px solid #bbb;
+          padding: 7px;
+          text-align: left;
+        }
+        th { background: #eee; }
+        .note {
+          background: #f2f2f2;
+          padding: 12px;
+          margin-top: 18px;
+          font-size: 12px;
+        }
+        @media print {
+          body { padding: 0; }
+        }
+      </style>
+    </head>
+    <body>
+      <h1>Wi-Fi配置検討レポート</h1>
+      <p>作成日時：${new Date().toLocaleString("ja-JP")}</p>
+
+      <h2>1. 建物概要</h2>
+      <table>
+        <tr><th>階数</th><td>${state.building.floors}階</td></tr>
+        <tr><th>階高</th><td>${state.building.floorHeight}m</td></tr>
+        <tr><th>区画寸法</th><td>${state.building.cellWidth}m × ${state.building.cellDepth}m</td></tr>
+        <tr><th>評価区画数</th><td>${state.zones.length}</td></tr>
+      </table>
+
+      <h2>2. 配置・費用</h2>
+      <table>
+        <tr><th>AP総数</th><td>${state.accessPoints.length}台</td></tr>
+        <tr><th>合計費用</th><td>${stats.cost.toLocaleString("ja-JP")}円</td></tr>
+        <tr><th>予算</th><td>${Number(state.budget || 0).toLocaleString("ja-JP")}円</td></tr>
+        <tr><th>全体カバー率</th><td>${stats.coverage.toFixed(1)}%</td></tr>
+        <tr><th>優先エリアカバー率</th><td>${stats.priorityCoverage === null ? "対象なし" : stats.priorityCoverage.toFixed(1) + "%"}</td></tr>
+      </table>
+
+      <h2>3. AP機種一覧</h2>
+      <table>
+        <tr>
+          <th>AP ID</th>
+          <th>メーカー</th>
+          <th>機種</th>
+          <th>価格</th>
+        </tr>
+        ${apRows || "<tr><td colspan='4'>AP未設置</td></tr>"}
+      </table>
+
+      <h2>4. RF計算条件</h2>
+      <table>
+        <tr><th>周波数帯</th><td>${state.rfSettings.band} GHz</td></tr>
+        <tr><th>環境プリセット</th><td>${state.rfSettings.environment}</td></tr>
+        <tr><th>距離減衰指数</th><td>${state.rfSettings.pathLossExponent}</td></tr>
+        <tr><th>階層間減衰</th><td>${state.rfSettings.floorLossPerFloor} dB/階</td></tr>
+        <tr><th>カバー判定基準</th><td>${state.rfSettings.coverageThreshold} dBm</td></tr>
+      </table>
+
+      <div class="note">
+        <strong>重要：推定結果に関する注意</strong><br>
+        本レポートは設定条件に基づく簡易推定です。
+        壁材・壁厚・家具・人体・干渉・チャネル競合・端末性能・
+        現地の反射や遮蔽などは初期モデルに含まれていません。
+        実際の通信品質を保証するものではありません。
+        導入前には現地調査、電波測定および専門家による確認が必要です。
+        機種価格・送信出力などの未確認値は暫定値です。
+      </div>
+
+      <script>
+        window.onload = () => window.print();
+      <\/script>
+    </body>
+    </html>
+  `;
+
+  const win = window.open("", "_blank");
+
+  if (!win) {
+    alert("印刷画面を開けませんでした。ブラウザのポップアップ設定を確認してください。");
+    return;
+  }
+
+  win.document.open();
+  win.document.write(report);
+  win.document.close();
+}
+
+
+// ---------- イベント登録 ----------
+
+function registerEvents() {
+  const on = (id, event, callback) => {
+    const el = getElement(id);
+    if (el) el.addEventListener(event, callback);
+  };
+
+  on("applyBuilding", "click", applyBuildingSettings);
+
+  on("bandSelect", "change", applyRFSettings);
+  on("environmentSelect", "change", applyRFSettings);
+  on("pathLossExponent", "input", applyRFSettings);
+  on("floorLoss", "input", applyRFSettings);
+  on("coverageThreshold", "change", applyRFSettings);
+
+  on("deviceProfile", "change", () => {
+    updateProfileInfo();
+    recalculateAll();
+  });
+
+  on("budget", "input", updateBudgetDisplay);
+  on("targetCoverage", "input", updateBudgetDisplay);
+
+  on("editFloor", "change", () => {
+    renderFloor2D();
+  });
+
+  on("floorCanvas", "click", handleFloorClick);
+
+  on("modeNormal", "click", () => setEditMode("normal"));
+  on("modeAdd", "click", () => setEditMode("add"));
+  on("modeRemove", "click", () => setEditMode("remove"));
+  on("modePriority", "click", () => setEditMode("priority"));
+
+  on("floorViewHeat", "click", () => setDisplayMode("heat"));
+  on("floorViewPlain", "click", () => setDisplayMode("plain"));
+  on("floorViewPriority", "click", () => setDisplayMode("priority"));
+
+  on("demoPlacement", "click", () => {
+    placeDemoAPs();
+    recalculateAll();
+  });
+
+  on("recalculate", "click", recalculateAll);
+
+  on("clearAPs", "click", () => {
+    if (!confirm("設置済みAPをすべて削除しますか？")) return;
+
+    state.accessPoints = [];
+    state.ap = state.accessPoints;
+
+    recalculateAll();
+  });
+
+  on("resetPriorities", "click", () => {
+    if (!confirm("すべての優先度を通常に戻しますか？")) return;
+
+    resetPriorities();
+    recalculateAll();
+  });
+
+  on("runOptimization", "click", () => {
+    state.budget = Number(getElement("budget")?.value || 0);
+    state.targetCoverage = Number(getElement("targetCoverage")?.value || 0);
+
+    state.optimizationMode =
+      getElement("optimizationMode")?.value || "budget";
+
+    state.profileMode =
+      getElement("profileMode")?.value || "fixed";
+
+    const profileId = getElement("deviceProfile")?.value;
+
+    let result;
+
+    if (state.profileMode === "mixed") {
+      result = optimizeMixedProfiles({
+        ...getSettings(),
+        budget: state.budget,
+        targetCoverage: state.targetCoverage
+      });
+    } else {
+      result = optimizeFixedProfile(profileId, {
+        ...getSettings(),
+        budget: state.budget,
+        targetCoverage: state.targetCoverage
+      });
+    }
+
+    showOptimizationResult(result);
+  });
+
+  on("exportCSV", "click", exportCSV);
+  on("exportJSON", "click", exportJSON);
+  on("exportPDF", "click", exportPDF);
+
+  on("showWalls", "change", () => {
+    renderWalls();
+  });
+
+  on("showAll3D", "click", () => {
+    if (!state.camera) return;
+
+    state.camera.position.set(38, 34, 45);
+    state.camera.lookAt(15, 7, 10);
+  });
+
+  on("showHeatmap", "click", () => {
+    state.displayMode = "heat";
+    render3D();
+  });
+
+  on("resetCamera", "click", () => {
+    if (!state.camera) return;
+
+    state.camera.position.set(38, 34, 45);
+    state.camera.lookAt(15, 7, 10);
+  });
+
+  on("floorViewSelect", "change", event => {
+    const value = event.target.value;
+    if (getElement("editFloor")) {
+      getElement("editFloor").value = value;
+    }
+    renderFloor2D();
+  });
+
+  on("compareHeat", "click", () => {
+    state.compareMode = "heat";
+    renderFloorComparison();
+  });
+
+  on("compareCircle", "click", () => {
+    state.compareMode = "circle";
+    renderFloorComparison();
+  });
+
+  on("compareGrid", "click", () => {
+    state.compareMode = "grid";
+    renderFloorComparison();
+  });
+
+  window.addEventListener("resize", () => {
+    const container = getElement("view3d");
+
+    if (!container || !state.renderer || !state.camera) return;
+
+    const width = Math.max(container.clientWidth, 320);
+    const height = Math.max(container.clientHeight, 300);
+
+    state.camera.aspect = width / height;
+    state.camera.updateProjectionMatrix();
+
+    state.renderer.setSize(width, height);
+  });
+}
+
+
+// ---------- 初期化 ----------
+
+function initApp() {
+  if (state.initialized) return;
+
+  const budget = getElement("budget");
+  const target = getElement("targetCoverage");
+
+  state.budget = Number(budget?.value || 300000);
+  state.targetCoverage = Number(target?.value || 90);
+
+  if (!state.building.floorShapes || !state.building.floorShapes.length) {
+    state.building.floorShapes = [];
+
+    for (let floor = 1; floor <= state.building.floors; floor++) {
+      state.building.floorShapes.push({
+        floor,
+        shape: "rectangle"
+      });
+    }
+  }
+
+  renderFloorShapeControls();
+
+  generateBuilding();
+  generateZones();
+
+  if (!state.accessPoints) {
+    state.accessPoints = state.ap || [];
+  }
+
+  state.ap = state.accessPoints;
+
+  const floorSelect = getElement("editFloor");
+
+  if (floorSelect) {
+    floorSelect.innerHTML = "";
+
+    for (let floor = 1; floor <= state.building.floors; floor++) {
+      const option = document.createElement("option");
+      option.value = floor;
+      option.textContent = `${floor}階`;
+      floorSelect.appendChild(option);
+    }
+
+    floorSelect.value = "1";
+  }
+
+  updateProfileInfo();
+  updateBudgetDisplay();
+
+  registerEvents();
+
+  init3D();
+
+  state.initialized = true;
+
+  recalculateAll();
+
+  setEditMode("normal");
+  setDisplayMode("heat");
+}
+
+document.addEventListener("DOMContentLoaded", initApp);
+
+if (document.readyState !== "loading") {
+  initApp();
+}
+
+</script>
+<script type="module">
+(async function () {
+  const modules = document.querySelectorAll('script[type="module"]');
+  const main = Array.from(modules).find(
+    script => script.textContent.includes("window.__wifiModuleStarted = true;")
+  );
+
+  const box = document.createElement("div");
+  box.className = "dev-only";
+  box.style.cssText =
+    "position:fixed;top:150px;left:10px;right:10px;" +
+    "z-index:999999;background:#553b80;color:white;" +
+    "padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;";
+
+  document.body.appendChild(box);
+  box.textContent = "正確なモジュール構文検査中";
+
+  try {
+    if (!main) throw new Error("本体モジュールが見つかりません");
+
+    let source = main.textContent;
+
+    source = source.replace(
+      /(^\s*import\s+\*\s+as\s+THREE\s+from\s+["'][^"']+["'];?)/m,
+      '$1\nthrow new Error("__PARSE_ONLY_STOP__");'
+    );
+
+    const blob = new Blob([source], { type: "text/javascript" });
+    const url = URL.createObjectURL(blob);
+
+    try {
+      await import(url);
+      box.textContent = "検査異常：停止処理まで到達しませんでした";
+    } catch (error) {
+      if (error.message === "__PARSE_ONLY_STOP__") {
+        box.textContent = "正確なモジュール構文検査：OK";
+      } else {
+        box.textContent =
+          "正確なモジュール検査：ERROR\n" +
+          error.name + "：" + error.message;
+      }
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  } catch (error) {
+    box.textContent =
+      "検査エラー\n" + error.name + "：" + error.message;
+  }
+})();
+</script>
+  <script>
+(function () {
+  const modules = document.querySelectorAll('script[type="module"]');
+  const main = Array.from(modules).find(
+  script => script.textContent.includes("window.__wifiModuleStarted = true;")
+);
+
+  const box = document.createElement("div");
+  box.className = "dev-only";
+  box.style.cssText =
+    "position:fixed;top:100px;left:10px;right:10px;" +
+    "z-index:999999;background:#174b80;color:white;" +
+    "padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;";
+
+  try {
+    let source = main.textContent;
+
+    source = source.replace(
+      /^\s*import\s+\*\s+as\s+THREE\s+from\s+["'][^"']+["'];?\s*/m,
+      ""
+    );
+
+    new Function(source);
+    box.textContent = "本体構文検査：OK";
+  } catch (error) {
+    box.textContent =
+      "本体構文検査：ERROR\n" +
+      error.name + "\n" + error.message;
+  }
+
+  document.body.appendChild(box);
+})();
+</script>
+  <script>
+(function () {
+  const button = document.getElementById("devModeToggle");
+  if (!button) return;
+
+  button.addEventListener("click", function () {
+    document.body.classList.toggle("dev-mode");
+
+    button.textContent = document.body.classList.contains("dev-mode")
+      ? "開発者モード：ON"
+      : "開発者モード：OFF";
+  });
+})();
+</script>
+  <footer style="text-align:center; padding:16px 8px; color:#91a0b8; font-size:12px;">
+  © 2026 Genach1223. All Rights Reserved.
+</footer>
+</body>
+</html>
+
