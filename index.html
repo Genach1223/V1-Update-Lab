@@ -3389,11 +3389,7 @@ function registerEvents() {
     renderFloorComparison();
   });
 
-  on("compareCircle", "click", () => {
-    state.compareMode = "circle";
-    renderFloorComparison();
-  });
-
+  
   on("compareGrid", "click", () => {
     state.compareMode = "grid";
     renderFloorComparison();
