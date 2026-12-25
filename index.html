@@ -2511,13 +2511,7 @@ function updateSelectedZoneLabel() {
     `${zone.floor}階 / ${zone.row + 1}行 ${zone.col + 1}列 / 優先度 ${zone.priority}` +
     ` / 幅 ${width}m / 奥行 ${depth}m / 面積 ${area.toFixed(1)}m²`;
 }
-    el.textContent = "区画未選択";
-    return;
-  }
-
-  el.textContent =
-    `${zone.floor}階 / ${zone.row + 1}行 ${zone.col + 1}列 / 優先度 ${zone.priority}`;
-}
+   
 
 function handleFloorClick(event) {
   const canvas = getElement("floorCanvas");
