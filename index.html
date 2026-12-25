@@ -3365,12 +3365,7 @@ function registerEvents() {
     renderWalls();
   });
 
-  on("showAll3D", "click", () => {
-    if (!state.camera) return;
 
-    state.camera.position.set(38, 34, 45);
-    state.camera.lookAt(15, 7, 10);
-  });
 
   on("showHeatmap", "click", () => {
     state.displayMode = "heat";
