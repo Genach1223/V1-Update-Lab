@@ -1903,7 +1903,7 @@ function getSignalColor(rssi) {
 function getZoneFill(zone) {
   const result = getZoneResult(zone.id);
 
-  if (state.displayMode === "priority") {
+    if (state.displayMode === "priority") {
     if (zone.priority === 3) return "#d85b69";
     if (zone.priority === 2) return "#e5a84d";
     if (zone.priority === 1) return "#547da8";
