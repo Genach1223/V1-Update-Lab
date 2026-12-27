@@ -2385,14 +2385,13 @@ function renderFloor2D() {
     );
 
     if (zone.priority >= 2) {
+  ctx.beginPath();
   ctx.strokeStyle = zone.priority === 3 ? "#ff6677" : "#ffc45e";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(
-    x + 4,
-    y + 4,
-    cellSize - 8,
-    cellSize - 8
-  );
+  ctx.lineWidth = 4;
+  ctx.lineCap = "round";
+  ctx.moveTo(x + cellSize * 0.25, y + cellSize * 0.75);
+  ctx.lineTo(x + cellSize * 0.75, y + cellSize * 0.25);
+  ctx.stroke();
 }
     }
 
