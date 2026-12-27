@@ -2385,14 +2385,15 @@ function renderFloor2D() {
     );
 
     if (zone.priority >= 2) {
-      ctx.strokeStyle = zone.priority === 3 ? "#ff6677" : "#ffc45e";
-      ctx.lineWidth = 3;
-      ctx.strokeRect(
-        x + 4,
-        y + 4,
-        cellSize - 8,
-        cellSize - 8
-      );
+  ctx.strokeStyle = zone.priority === 3 ? "#ff6677" : "#ffc45e";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(
+    x + 4,
+    y + 4,
+    cellSize - 8,
+    cellSize - 8
+  );
+}
     }
 
     const ap = getAPList().find(
