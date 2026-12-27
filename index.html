@@ -2255,7 +2255,39 @@ function renderHeatmap() {
     );
 
     group.add(mesh);
-  });
+ if (zone.priority >= 2) {
+  const color = zone.priority === 3 ? 0xff6677 : 0xffc45e;
+
+  const start = new THREE.Vector3(
+    zone.x - state.building.cellWidth * 0.3,
+    zone.y + 0.24,
+    zone.z + state.building.cellDepth * 0.3
+  );
+
+  const end = new THREE.Vector3(
+    zone.x + state.building.cellWidth * 0.3,
+    zone.y + 0.24,
+    zone.z - state.building.cellDepth * 0.3
+  );
+
+  const direction = new THREE.Vector3().subVectors(end, start);
+  const geometry = new THREE.BoxGeometry(
+    direction.length(),
+    0.08,
+    0.08
+  );
+
+  const material = new THREE.MeshBasicMaterial({ color });
+  const marker = new THREE.Mesh(geometry, material);
+
+  marker.position.copy(start).add(end).multiplyScalar(0.5);
+  marker.quaternion.setFromUnitVectors(
+    new THREE.Vector3(1, 0, 0),
+    direction.normalize()
+  );
+
+  group.add(marker);
+} });
 }
 
 
