@@ -2272,14 +2272,14 @@ if (zone.priority >= 2) {
   );
 
   const direction = new THREE.Vector3().subVectors(end, start);
-  const geometry = new THREE.BoxGeometry(
-    direction.length(),
-    0.14,
-    0.14
-  );
+  const priorityLineGeometry = new THREE.BoxGeometry(
+  direction.length(),
+  0.14,
+  0.14
+);
 
-  const material = new THREE.MeshBasicMaterial({ color });
-  const marker = new THREE.Mesh(geometry, material);
+const material = new THREE.MeshBasicMaterial({ color });
+const marker = new THREE.Mesh(priorityLineGeometry, material);
 
   marker.position.copy(start).add(end).multiplyScalar(0.5);
   marker.quaternion.setFromUnitVectors(
