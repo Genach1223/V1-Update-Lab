@@ -2417,15 +2417,17 @@ function renderFloor2D() {
       cellSize - 4
     );
 
-    if (zone.priority >= 2) {
+    
+if (zone.priority >= 2) {
   ctx.beginPath();
-  ctx.strokeStyle = zone.priority === 3 ? "#ff6677" : "#ffc45e";
-  ctx.lineWidth = 4;
+  ctx.strokeStyle = zone.priority === 3 ? "#ff1744" : "#ffdf00";
+  ctx.lineWidth = 7;
   ctx.lineCap = "round";
-  ctx.moveTo(x + cellSize * 0.25, y + cellSize * 0.75);
-  ctx.lineTo(x + cellSize * 0.75, y + cellSize * 0.25);
+  ctx.moveTo(x + cellSize * 0.1, y + cellSize * 0.9);
+  ctx.lineTo(x + cellSize * 0.9, y + cellSize * 0.1);
   ctx.stroke();
 }
+
     
 
     const ap = getAPList().find(
