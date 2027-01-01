@@ -327,3 +327,150 @@ test("階数変更後に区画数と選択階が正しく更新される", () =>
   assert.equal(state.accessPoints.length, 0);
   assert.equal(state.results.length, 0);
 });
+
+// =========================================================
+// 第3段階：建物設定変更テスト
+// =========================================================
+
+function createSettingsHarness() {
+  const { state, generateBuilding } =
+    createBuildingHarness(5);
+
+  state.selectedFloor = 5;
+  state.selectedZoneId = "1-0-0";
+
+  const values = {
+    floorCount: { value: "3" },
+    floorHeight: { value: "4" },
+    cellWidth: { value: "6" },
+    cellDepth: { value: "7" },
+    editFloor: {
+      value: "3",
+      innerHTML: "",
+      appendChild() {}
+    }
+  };
+
+  const shapes = {
+    1: { value: "L" },
+    2: { value: "T" },
+    3: { value: "cross" }
+  };
+
+  let recalculateCount = 0;
+  let renderCount = 0;
+
+  const context = {
+    state,
+    Math,
+    Number,
+    getElement(id) {
+      return values[id] || null;
+    },
+    document: {
+      querySelector(selector) {
+        const match = selector.match(/data-floor="(\d+)"/);
+        return match ? shapes[match[1]] || null : null;
+      },
+      createElement() {
+        return {
+          value: "",
+          textContent: ""
+        };
+      }
+    },
+    generateBuilding,
+    generateZones() {
+      generateBuilding();
+      return state.zones;
+    },
+    renderFloorShapeControls() {
+      renderCount++;
+    },
+    recalculateAll() {
+      recalculateCount++;
+    }
+  };
+
+  vm.runInNewContext(
+    extractFunctionSource("applyBuildingSettings") +
+    "\nthis.runApply = applyBuildingSettings;",
+    context
+  );
+
+  return {
+    state,
+    values,
+    runApply: context.runApply,
+    getCounts() {
+      return { recalculateCount, renderCount };
+    }
+  };
+}
+
+test("建物設定変更で階数・寸法・階別形状が反映される", () => {
+  const { state, runApply, getCounts } =
+    createSettingsHarness();
+
+  runApply();
+
+  assert.equal(state.building.floors, 3);
+  assert.equal(state.building.floorHeight, 4);
+  assert.equal(state.building.cellWidth, 6);
+  assert.equal(state.building.cellDepth, 7);
+
+  assert.deepEqual(
+    state.building.floorShapes.map(item => ({
+      floor: item.floor,
+      shape: item.shape
+    })),
+    [
+      { floor: 1, shape: "L" },
+      { floor: 2, shape: "T" },
+      { floor: 3, shape: "cross" }
+    ]
+  );
+
+  assert.equal(state.zones.length, 47);
+  assert.equal(state.selectedFloor, 3);
+});
+
+test("設定変更後にAP・選択区画がリセットされ再計算される", () => {
+  const { state, runApply, getCounts } =
+    createSettingsHarness();
+
+  state.accessPoints = [{ id: "test-ap" }];
+
+  runApply();
+
+  assert.equal(state.accessPoints.length, 0);
+  assert.equal(state.ap, state.accessPoints);
+  assert.equal(state.selectedZoneId, null);
+
+  assert.deepEqual(
+    getCounts(),
+    {
+      recalculateCount: 1,
+      renderCount: 1
+    }
+  );
+});
+
+test("建物設定の数値が許容範囲内に制限される", () => {
+  const { state, values, runApply } =
+    createSettingsHarness();
+
+  values.floorCount.value = "25";
+  values.floorHeight.value = "99";
+  values.cellWidth.value = "1";
+  values.cellDepth.value = "50";
+
+  runApply();
+
+  assert.equal(state.building.floors, 20);
+  assert.equal(state.building.floorHeight, 8);
+  assert.equal(state.building.cellWidth, 2);
+  assert.equal(state.building.cellDepth, 20);
+
+  assert.equal(state.zones.length, 480);
+});
