@@ -425,11 +425,7 @@ test("建物設定変更で階数・寸法・階別形状が反映される", ()
       [3, "cross"]
     ])
   );
-      { floor: 1, shape: "L" },
-      { floor: 2, shape: "T" },
-      { floor: 3, shape: "cross" }
-    ]
-  );
+      
 
   assert.equal(state.zones.length, 47);
   assert.equal(state.selectedFloor, 3);
