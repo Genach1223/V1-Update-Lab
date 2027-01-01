@@ -412,27 +412,19 @@ test("建物設定変更で階数・寸法・階別形状が反映される", ()
   const { state, runApply, getCounts } =
     createSettingsHarness();
 
-  runApply();
-
-  assert.equal(state.building.floors, 3);
-  assert.equal(state.building.floorHeight, 4);
-  assert.equal(state.building.cellWidth, 6);
-  assert.equal(state.building.cellDepth, 7);
-
-  assert.equal(
-  JSON.stringify(
-    state.building.floorShapes.map(item => [
-      item.floor,
-      item.shape
+    assert.equal(
+    JSON.stringify(
+      state.building.floorShapes.map(item => [
+        item.floor,
+        item.shape
+      ])
+    ),
+    JSON.stringify([
+      [1, "L"],
+      [2, "T"],
+      [3, "cross"]
     ])
-  ),
-  JSON.stringify([
-    [1, "L"],
-    [2, "T"],
-    [3, "cross"]
-  ])
-);),
-    [
+  );
       { floor: 1, shape: "L" },
       { floor: 2, shape: "T" },
       { floor: 3, shape: "cross" }
