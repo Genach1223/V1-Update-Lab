@@ -19,5 +19,5 @@ jobs:
         with:
           node-version: 22
 
-      - name: Run geometry tests
-        run: node --test tests/geometry.test.js
+      - name: Run all tests
+        run: node --test tests/*.test.js
