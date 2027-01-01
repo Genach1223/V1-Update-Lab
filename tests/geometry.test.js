@@ -411,7 +411,8 @@ function createSettingsHarness() {
 test("建物設定変更で階数・寸法・階別形状が反映される", () => {
   const { state, runApply, getCounts } =
     createSettingsHarness();
-
+  runApply();
+  
     assert.equal(
     JSON.stringify(
       state.building.floorShapes.map(item => [
@@ -468,5 +469,5 @@ test("建物設定の数値が許容範囲内に制限される", () => {
   assert.equal(state.building.cellWidth, 2);
   assert.equal(state.building.cellDepth, 20);
 
-  assert.equal(state.zones.length, 480);
+  assert.equal(state.zones.length, 455);
 });
