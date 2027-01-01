@@ -419,11 +419,19 @@ test("建物設定変更で階数・寸法・階別形状が反映される", ()
   assert.equal(state.building.cellWidth, 6);
   assert.equal(state.building.cellDepth, 7);
 
-  assert.deepEqual(
-    state.building.floorShapes.map(item => ({
-      floor: item.floor,
-      shape: item.shape
-    })),
+  assert.equal(
+  JSON.stringify(
+    state.building.floorShapes.map(item => [
+      item.floor,
+      item.shape
+    ])
+  ),
+  JSON.stringify([
+    [1, "L"],
+    [2, "T"],
+    [3, "cross"]
+  ])
+);),
     [
       { floor: 1, shape: "L" },
       { floor: 2, shape: "T" },
