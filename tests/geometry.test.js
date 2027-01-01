@@ -138,3 +138,192 @@ test("すべての形状座標が整数の行・列で構成される", () => {
     }
   }
 });
+
+// =========================================================
+// 第2段階：実際の建物・区画生成テスト
+// =========================================================
+
+// generateBuilding() などの関数本体をHTMLから取得
+function extractFunctionSource(name) {
+  const start = html.indexOf(`function ${name}(`);
+
+  assert.notEqual(
+    start,
+    -1,
+    `${name} が index.html に存在すること`
+  );
+
+  const open = html.indexOf("{", start);
+  let depth = 0;
+  let end = -1;
+
+  for (let i = open; i < html.length; i++) {
+    if (html[i] === "{") depth++;
+    if (html[i] === "}") depth--;
+
+    if (depth === 0) {
+      end = i + 1;
+      break;
+    }
+  }
+
+  assert.notEqual(end, -1, `${name} の関数が閉じていること`);
+
+  return html.slice(start, end);
+}
+
+// 実際のHTML内の関数を使うテスト環境
+function createBuildingHarness(floors = 5, floorShapes = null) {
+  const state = {
+    building: {
+      floors,
+      floorHeight: 3,
+      cellWidth: 5,
+      cellDepth: 5,
+      floorShapes: floorShapes || Array.from(
+        { length: floors },
+        (_, i) => ({
+          floor: i + 1,
+          shape: "rectangle"
+        })
+      )
+    },
+    zones: [],
+    accessPoints: [{ id: "old-ap" }],
+    results: [{ id: "old-result" }],
+    selectedFloor: 1
+  };
+
+  const context = {
+    state,
+    SHAPE_CELLS: shapeCells,
+    roomId,
+    clamp,
+    updateBuildingSummary() {},
+    updateFloorSelectors() {}
+  };
+
+  const source = [
+    extractFunctionSource("getFloorShape"),
+    extractFunctionSource("getShapeCells"),
+    extractFunctionSource("generateBuilding"),
+    "this.runGenerateBuilding = generateBuilding;"
+  ].join("\n");
+
+  vm.runInNewContext(source, context);
+
+  return {
+    state,
+    generateBuilding: context.runGenerateBuilding
+  };
+}
+
+test("初期設定の5階建て長方形で120区画生成される", () => {
+  const { state, generateBuilding } = createBuildingHarness();
+
+  generateBuilding();
+
+  assert.equal(state.zones.length, 120);
+
+  for (let floor = 1; floor <= 5; floor++) {
+    assert.equal(
+      state.zones.filter(zone => zone.floor === floor).length,
+      24
+    );
+  }
+});
+
+test("生成された区画IDに重複がない", () => {
+  const { state, generateBuilding } = createBuildingHarness();
+
+  generateBuilding();
+
+  const ids = state.zones.map(zone => zone.id);
+
+  assert.equal(new Set(ids).size, state.zones.length);
+
+  for (const zone of state.zones) {
+    assert.equal(
+      zone.id,
+      `${zone.floor}-${zone.row}-${zone.col}`
+    );
+  }
+});
+
+test("生成された区画のXYZ座標が設定値と一致する", () => {
+  const { state, generateBuilding } = createBuildingHarness();
+
+  state.building.cellWidth = 6;
+  state.building.cellDepth = 4;
+  state.building.floorHeight = 3.5;
+
+  generateBuilding();
+
+  for (const zone of state.zones) {
+    assert.equal(
+      zone.x,
+      (zone.col + 0.5) * 6
+    );
+
+    assert.equal(
+      zone.y,
+      (zone.floor - 0.5) * 3.5
+    );
+
+    assert.equal(
+      zone.z,
+      (zone.row + 0.5) * 4
+    );
+  }
+});
+
+test("階ごとに異なる形状を指定すると区画数が正しく合計される", () => {
+  const floorShapes = [
+    { floor: 1, shape: "rectangle" },
+    { floor: 2, shape: "L" },
+    { floor: 3, shape: "T" },
+    { floor: 4, shape: "U" },
+    { floor: 5, shape: "step" }
+  ];
+
+  const { state, generateBuilding } =
+    createBuildingHarness(5, floorShapes);
+
+  generateBuilding();
+
+  const expectedCounts = [24, 15, 20, 18, 21];
+
+  assert.equal(state.zones.length, 98);
+
+  for (let floor = 1; floor <= 5; floor++) {
+    assert.equal(
+      state.zones.filter(zone => zone.floor === floor).length,
+      expectedCounts[floor - 1]
+    );
+  }
+});
+
+test("階数変更後に区画数と選択階が正しく更新される", () => {
+  const { state, generateBuilding } =
+    createBuildingHarness(10);
+
+  state.selectedFloor = 8;
+  generateBuilding();
+
+  assert.equal(state.zones.length, 240);
+  assert.equal(state.selectedFloor, 8);
+
+  state.building.floors = 2;
+  state.building.floorShapes = [
+    { floor: 1, shape: "rectangle" },
+    { floor: 2, shape: "rectangle" }
+  ];
+
+  generateBuilding();
+
+  assert.equal(state.zones.length, 48);
+  assert.equal(state.selectedFloor, 2);
+
+  assert.equal(state.accessPoints.length, 0);
+  assert.equal(state.results.length, 0);
+});
