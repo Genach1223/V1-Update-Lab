@@ -74,3 +74,105 @@ test("複数の指のPointer IDを区別できる", () => {
   assert.equal(canvas.hasCapture(2), true);
   assert.equal(canvas.hasCapture(3), false);
 });
+// Pointer操作の状態管理テスト用コントローラー
+function createGestureController() {
+  const pointers = new Set();
+
+  let mode = "idle";
+  let suppressTap = false;
+  let selectedCount = 0;
+
+  return {
+    pointerDown(id) {
+      if (pointers.size === 0) {
+        suppressTap = false;
+      }
+
+      pointers.add(id);
+
+      if (pointers.size >= 2) {
+        mode = "multi";
+        suppressTap = true;
+      } else {
+        mode = "single";
+      }
+    },
+
+    pointerUp(id) {
+      if (!pointers.has(id)) return;
+
+      pointers.delete(id);
+
+      if (suppressTap) {
+        if (pointers.size === 0) {
+          mode = "idle";
+          suppressTap = false;
+        } else {
+          mode = "multi-ending";
+        }
+        return;
+      }
+
+      if (pointers.size === 0) {
+        selectedCount++;
+        mode = "idle";
+      }
+    },
+
+    getState() {
+      return {
+        mode,
+        pointerCount: pointers.size,
+        suppressTap,
+        selectedCount
+      };
+    }
+  };
+}
+
+test("1本指の操作はsingle状態になる", () => {
+  const gesture = createGestureController();
+
+  gesture.pointerDown(1);
+
+  assert.equal(gesture.getState().mode, "single");
+  assert.equal(gesture.getState().pointerCount, 1);
+});
+
+test("2本指になるとmulti状態になりタップ選択を抑制する", () => {
+  const gesture = createGestureController();
+
+  gesture.pointerDown(1);
+  gesture.pointerDown(2);
+
+  assert.equal(gesture.getState().mode, "multi");
+  assert.equal(gesture.getState().pointerCount, 2);
+  assert.equal(gesture.getState().suppressTap, true);
+});
+
+test("2本指操作後に1本残っても区画選択しない", () => {
+  const gesture = createGestureController();
+
+  gesture.pointerDown(1);
+  gesture.pointerDown(2);
+  gesture.pointerUp(2);
+  gesture.pointerUp(1);
+
+  assert.equal(gesture.getState().selectedCount, 0);
+  assert.equal(gesture.getState().mode, "idle");
+});
+
+test("全ての指を離した後は通常のタップ選択に戻る", () => {
+  const gesture = createGestureController();
+
+  gesture.pointerDown(1);
+  gesture.pointerDown(2);
+  gesture.pointerUp(2);
+  gesture.pointerUp(1);
+
+  gesture.pointerDown(3);
+  gesture.pointerUp(3);
+
+  assert.equal(gesture.getState().selectedCount, 1);
+  assert.equal(gesture.getState().mode, "idle");
+});
