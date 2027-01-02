@@ -75,12 +75,23 @@ test("複数の指のPointer IDを区別できる", () => {
   assert.equal(canvas.hasCapture(3), false);
 });
 // Pointer操作の状態管理テスト用コントローラー
+
 function createGestureController(threshold = 8) {
   const pointers = new Map();
 
   let mode = "idle";
   let suppressTap = false;
   let selectedCount = 0;
+
+  let scale = 1;
+  let initialDistance = 0;
+  let initialScale = 1;
+
+  const clamp = (value, min, max) =>
+    Math.min(max, Math.max(min, value));
+
+  const distance = (a, b) =>
+    Math.hypot(a.x - b.x, a.y - b.y);
 
   return {
     pointerDown(id, x = 0, y = 0) {
@@ -91,12 +102,18 @@ function createGestureController(threshold = 8) {
       pointers.set(id, {
         startX: x,
         startY: y,
+        x,
+        y,
         moved: false
       });
 
       if (pointers.size >= 2) {
         mode = "multi";
         suppressTap = true;
+
+        const pair = [...pointers.values()].slice(0, 2);
+        initialDistance = distance(pair[0], pair[1]);
+        initialScale = scale;
       } else {
         mode = "single";
       }
@@ -106,11 +123,25 @@ function createGestureController(threshold = 8) {
       const pointer = pointers.get(id);
       if (!pointer) return;
 
+      pointer.x = x;
+      pointer.y = y;
+
       const dx = x - pointer.startX;
       const dy = y - pointer.startY;
 
       if (Math.hypot(dx, dy) > threshold) {
         pointer.moved = true;
+      }
+
+      if (pointers.size >= 2 && initialDistance > 0) {
+        const pair = [...pointers.values()].slice(0, 2);
+        const currentDistance = distance(pair[0], pair[1]);
+
+        scale = clamp(
+          initialScale * currentDistance / initialDistance,
+          0.5,
+          3
+        );
       }
     },
 
@@ -124,6 +155,7 @@ function createGestureController(threshold = 8) {
         if (pointers.size === 0) {
           mode = "idle";
           suppressTap = false;
+          initialDistance = 0;
         } else {
           mode = "multi-ending";
         }
@@ -141,11 +173,13 @@ function createGestureController(threshold = 8) {
         mode,
         pointerCount: pointers.size,
         suppressTap,
-        selectedCount
+        selectedCount,
+        scale
       };
     }
   };
 }
+
 test("1本指の操作はsingle状態になる", () => {
   const gesture = createGestureController();
 
@@ -219,4 +253,38 @@ test("8px以内の小さな指のブレはタップとして扱う", () => {
   gesture.pointerUp(1);
 
   assert.equal(gesture.getState().selectedCount, 1);
+});
+
+
+test("2本指を広げると拡大する", () => {
+  const gesture = createGestureController();
+
+  gesture.pointerDown(1, 100, 100);
+  gesture.pointerDown(2, 200, 100);
+
+  gesture.pointerMove(2, 250, 100);
+
+  assert.ok(gesture.getState().scale > 1);
+});
+
+test("2本指を狭めると縮小する", () => {
+  const gesture = createGestureController();
+
+  gesture.pointerDown(1, 100, 100);
+  gesture.pointerDown(2, 200, 100);
+
+  gesture.pointerMove(2, 150, 100);
+
+  assert.ok(gesture.getState().scale < 1);
+});
+
+test("拡大率は0.5倍から3倍の範囲に制限される", () => {
+  const gesture = createGestureController();
+
+  gesture.pointerDown(1, 100, 100);
+  gesture.pointerDown(2, 200, 100);
+
+  gesture.pointerMove(2, 1000, 100);
+
+  assert.equal(gesture.getState().scale, 3);
 });
