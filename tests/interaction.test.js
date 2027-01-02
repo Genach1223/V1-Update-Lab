@@ -75,20 +75,24 @@ test("複数の指のPointer IDを区別できる", () => {
   assert.equal(canvas.hasCapture(3), false);
 });
 // Pointer操作の状態管理テスト用コントローラー
-function createGestureController() {
-  const pointers = new Set();
+function createGestureController(threshold = 8) {
+  const pointers = new Map();
 
   let mode = "idle";
   let suppressTap = false;
   let selectedCount = 0;
 
   return {
-    pointerDown(id) {
+    pointerDown(id, x = 0, y = 0) {
       if (pointers.size === 0) {
         suppressTap = false;
       }
 
-      pointers.add(id);
+      pointers.set(id, {
+        startX: x,
+        startY: y,
+        moved: false
+      });
 
       if (pointers.size >= 2) {
         mode = "multi";
@@ -98,8 +102,21 @@ function createGestureController() {
       }
     },
 
+    pointerMove(id, x, y) {
+      const pointer = pointers.get(id);
+      if (!pointer) return;
+
+      const dx = x - pointer.startX;
+      const dy = y - pointer.startY;
+
+      if (Math.hypot(dx, dy) > threshold) {
+        pointer.moved = true;
+      }
+    },
+
     pointerUp(id) {
-      if (!pointers.has(id)) return;
+      const pointer = pointers.get(id);
+      if (!pointer) return;
 
       pointers.delete(id);
 
@@ -114,7 +131,7 @@ function createGestureController() {
       }
 
       if (pointers.size === 0) {
-        selectedCount++;
+        if (!pointer.moved) selectedCount++;
         mode = "idle";
       }
     },
@@ -129,7 +146,6 @@ function createGestureController() {
     }
   };
 }
-
 test("1本指の操作はsingle状態になる", () => {
   const gesture = createGestureController();
 
@@ -175,4 +191,32 @@ test("全ての指を離した後は通常のタップ選択に戻る", () => {
 
   assert.equal(gesture.getState().selectedCount, 1);
   assert.equal(gesture.getState().mode, "idle");
+});
+test("短いタップで区画を1回選択する", () => {
+  const gesture = createGestureController();
+
+  gesture.pointerDown(1, 100, 100);
+  gesture.pointerUp(1);
+
+  assert.equal(gesture.getState().selectedCount, 1);
+});
+
+test("8pxを超える移動では区画を選択しない", () => {
+  const gesture = createGestureController();
+
+  gesture.pointerDown(1, 100, 100);
+  gesture.pointerMove(1, 120, 100);
+  gesture.pointerUp(1);
+
+  assert.equal(gesture.getState().selectedCount, 0);
+});
+
+test("8px以内の小さな指のブレはタップとして扱う", () => {
+  const gesture = createGestureController();
+
+  gesture.pointerDown(1, 100, 100);
+  gesture.pointerMove(1, 105, 103);
+  gesture.pointerUp(1);
+
+  assert.equal(gesture.getState().selectedCount, 1);
 });
